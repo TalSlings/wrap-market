@@ -390,7 +390,7 @@ export default function EducatorWorkspace({ profile:initialProfile, managerProfi
         {message && <p className="educator-editor-message" role="status">{message}</p>}
         {adding && <div className="educator-manager-editor"><EducatorProfileEditor mode="manager"
           regions={regions} subregions={subregions} /></div>}
-        <div className="educator-manager-list">{filtered.map((p)=><article key={p.id} className="educator-manager-row">
+        <div className="educator-manager-list">{filtered.map((p)=><article key={p.id} id={`educator-${p.id}`} className="educator-manager-row">
           <div className="educator-manager-heading"><div><strong>{p.full_name}</strong>{p.brand_name && <span>{p.brand_name}</span>}</div>
             <span className={`educator-review-status status-${p.review_status}`}>{reviewLabel(p.review_status)}</span></div>
           <p className="muted">{p.owner_email ? `מחובר ל־${p.owner_email}` : "עדיין לא נתבע"} · {

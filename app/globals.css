@@ -1077,3 +1077,22 @@ button{cursor:pointer}
 .resource-access-table th[scope="row"] {
   text-align: start;
 }
+
+.dashboard-nav-wrap {
+  padding-bottom: 0;
+}
+.dashboard-tabs {
+  flex-wrap: wrap;
+}
+.dashboard-tabs .dashboard-market-tab {
+  background: #eeebfa;
+  color: #443783;
+  border-color: #aea3df;
+}
+.dashboard-tabs .dashboard-market-tab[aria-current="page"] {
+  background: #5947ad;
+  color: #fff;
+}
+.educator-manager-row {
+  scroll-margin-top: 85px;
+}
