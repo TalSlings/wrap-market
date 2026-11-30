@@ -7,7 +7,7 @@ import { stableScore } from "@/lib/educators";
 export const resourcePages = { whatsapp: "/whatsapp", "second-hand": "/second-hand" } as const;
 export type ResourceKind = keyof typeof resourcePages;
 export const resourceId = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
-const publicFields = "id,kind,title,description,image_url,network,network_position,profile_id";
+const publicFields = "id,kind,title,description,image_url,network,network_position";
 
 export function resourceDb() {
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) throw new Error("Resource database unavailable");
@@ -43,7 +43,7 @@ export function stableResources<T>(items: T[], key: (item: T) => string) {
 
 export async function publicResources(kind: ResourceKind, profileId?: string) {
   let query = resourceDb().from("community_resources").select(publicFields).eq("kind", kind).eq("hidden", false);
-  if (profileId) query = query.eq("profile_id", profileId);
+  if (profileId) query = query.contains("display_profile_ids", [profileId]);
   const { data, error } = await query;
   if (error) throw new Error("Resources unavailable");
   return stableResources(data, (item) => item.id);
