@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
 import { createClient } from "@/lib/supabase/client";
+import EducatorPhotoEditor from "@/components/EducatorPhotoEditor";
 
 type Region = { id: string; name: string; sort_order: number };
 type Subregion = { id: string; name: string; region_id: string; sort_order: number };
@@ -313,6 +314,7 @@ export default function EducatorWorkspace({ profile:initialProfile, managerProfi
           <p><strong>אפשר להשלים בהמשך:</strong> {suggestions.join(" · ")}</p>
         </aside>}
         {experiencesEnabled && isEducatorVisible(initialProfile) && <ExperienceInvitation educatorId={initialProfile.id} />}
+        <EducatorPhotoEditor key={initialProfile.id} initialPhoto={initialProfile.photo_url} />
         <EducatorProfileEditor initialProfile={initialProfile} regions={regions} subregions={subregions}
           onSaved={()=>router.refresh()} />
         {isEducatorVisible(initialProfile) && <p><Link className="btn" href={`/educators/${initialProfile.id}`}>צפייה בכרטיס הציבורי</Link></p>}
