@@ -1045,8 +1045,22 @@ button{cursor:pointer}
 }
 
 .community-group-crop-preview {
-  display: block;
-  width: 112px;
-  height: 112px;
-  object-fit: cover;
+  position: relative;
+  width: min(100%, 260px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  background: var(--soft);
+  cursor: grab;
+}
+
+.community-group-crop-preview:active {
+  cursor: grabbing;
+}
+
+.community-group-crop-preview img {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
 }
