@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { rememberAuthReturn } from "@/app/login/actions";
+import { AUTH_CALLBACK_PATH } from "@/lib/authReturn";
 
 export default function LoginForm({
   next = "/account",
@@ -12,29 +14,40 @@ export default function LoginForm({
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
 
   const google = async () => {
-    const { error } = await s.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        scopes: "openid email",
-        redirectTo: `${location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
-      },
-    });
-    if (error) setMsg(error.message);
+    setMsg("");
+    setBusy(true);
+    try {
+      await rememberAuthReturn(next);
+      const { error } = await s.auth.signInWithOAuth({
+        provider: "google",
+        options: { scopes: "openid email", redirectTo: location.origin + AUTH_CALLBACK_PATH },
+      });
+      if (error) { setMsg(error.message); setBusy(false); }
+    } catch {
+      setMsg("לא הצלחנו להתחיל את ההתחברות. נסי שוב.");
+      setBusy(false);
+    }
   };
 
   const send = async () => {
     setMsg("");
-    const { error } = await s.auth.signInWithOtp({
-      email,
-      options: {
-        shouldCreateUser: true,
-        emailRedirectTo: `${location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
-      },
-    });
-    if (error) setMsg(error.message);
-    else setSent(true);
+    setBusy(true);
+    try {
+      await rememberAuthReturn(next);
+      const { error } = await s.auth.signInWithOtp({
+        email,
+        options: { shouldCreateUser: true, emailRedirectTo: location.origin + AUTH_CALLBACK_PATH },
+      });
+      if (error) setMsg(error.message);
+      else setSent(true);
+    } catch {
+      setMsg("לא הצלחנו לשלוח קישור התחברות. נסי שוב.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -44,6 +57,7 @@ export default function LoginForm({
         className="btn primary"
         style={{ width: "100%" }}
         onClick={google}
+        disabled={busy}
       >
         המשך עם Google
       </button>
@@ -70,7 +84,7 @@ export default function LoginForm({
             />
           </div>
 
-          <button type="button" className="btn" onClick={send}>
+          <button type="button" className="btn" onClick={send} disabled={busy}>
             שליחת קישור התחברות
           </button>
         </>
