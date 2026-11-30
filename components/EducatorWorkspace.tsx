@@ -233,9 +233,38 @@ function isEducatorVisible(profile:{ published?:boolean; status?:string }) {
   return Boolean(profile.published && (profile.status==="active" || profile.status==="paused"));
 }
 
+function ExperienceInvitation({ educatorId }: { educatorId: string }) {
+  const [invitation, setInvitation] = useState("");
+  const [status, setStatus] = useState("");
+
+  async function copyInvitation() {
+    const url = new URL(`/educators/${educatorId}#share-experience`, window.location.origin);
+    const message = `היי, שמחתי להדריך אתכם 🌿 אם מתאים לכם, אשמח שתשתפו בקשרים איך הייתה לכם ההדרכה. גם משפט אחד על מה שעזר לכם או מה הייתם רוצים שיהיה אחרת יכול לעזור למשפחה נוספת לדעת למה לצפות.
+
+${url.href}`;
+    try {
+      await navigator.clipboard.writeText(message);
+      setInvitation("");
+      setStatus("ההזמנה הועתקה. אפשר להדביק אותה בהודעה להורים.");
+    } catch {
+      setInvitation(message);
+      setStatus("אפשר לסמן את ההזמנה ולהעתיק אותה ידנית.");
+    }
+  }
+
+  return <aside className="educator-onboarding-note" aria-labelledby="invite-experiences-heading">
+    <h2 id="invite-experiences-heading">הזמיני הורים לשתף חוויית הדרכה</h2>
+    <p>אפשר לשלוח אחרי ההדרכה הזמנה קצרה עם קישור ישיר לטופס בכרטיס שלך.</p>
+    <button className="btn" type="button" onClick={copyInvitation}>העתקת הזמנה לשיתוף חוויה</button>
+    {status && <p role="status">{status}</p>}
+    {invitation && <textarea className="textarea" aria-label="הזמנה לשיתוף חוויה" rows={5}
+      value={invitation} readOnly onFocus={(event) => event.currentTarget.select()} />}
+  </aside>;
+}
+
 export default function EducatorWorkspace({ profile:initialProfile, managerProfiles:initialManagerProfiles,
-  view, regions, subregions }: {
-  profile:any|null; managerProfiles:any[]; view:"own"|"manager"; regions:Region[]; subregions:Subregion[];
+  view, regions, subregions, experiencesEnabled = false }: {
+  profile:any|null; managerProfiles:any[]; view:"own"|"manager"; regions:Region[]; subregions:Subregion[]; experiencesEnabled?: boolean;
 }) {
   const s=useMemo(()=>createClient(),[]); const [profiles,setProfiles]=useState(initialManagerProfiles || []);
   const router=useRouter();
@@ -283,6 +312,7 @@ export default function EducatorWorkspace({ profile:initialProfile, managerProfi
         {suggestions.length>0 && <aside className="educator-onboarding-note" aria-label="אפשר להשלים בהמשך">
           <p><strong>אפשר להשלים בהמשך:</strong> {suggestions.join(" · ")}</p>
         </aside>}
+        {experiencesEnabled && isEducatorVisible(initialProfile) && <ExperienceInvitation educatorId={initialProfile.id} />}
         <EducatorProfileEditor initialProfile={initialProfile} regions={regions} subregions={subregions}
           onSaved={()=>router.refresh()} />
         {isEducatorVisible(initialProfile) && <p><Link className="btn" href={`/educators/${initialProfile.id}`}>צפייה בכרטיס הציבורי</Link></p>}

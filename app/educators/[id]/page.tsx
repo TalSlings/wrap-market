@@ -1,3 +1,6 @@
+import EducatorExperienceForm from "@/components/EducatorExperienceForm";
+import { publishedExperiences } from "@/lib/educator-feedback";
+import { createClient } from "@/lib/supabase/server";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -56,6 +59,8 @@ export default async function EducatorProfilePage({ params }: { params: Promise<
   const { educators, regions, subregions } = await getDirectoryData();
   const educator = educators.find((e) => e.id === id);
   if (!educator) notFound();
+  const experiences = await publishedExperiences(id);
+  const signedIn = experiences ? Boolean((await (await createClient()).auth.getUser()).data.user) : false;
   const photo = safeWebUrl(educator.photo_url);
   const email = emailLink(educator.contact_email);
   const compactAreas = formatCompactServiceAreas(educator, regions, subregions);
@@ -155,6 +160,11 @@ export default async function EducatorProfilePage({ params }: { params: Promise<
       <h2>רוצה לדבר עם {educator.full_name}?</h2>
       <EducatorContactActions educatorId={educator.id} educatorName={educator.full_name} email={email} />
     </section>
+    {experiences && <section className="educator-profile-section" aria-labelledby="educator-experiences">
+      <h2 id="educator-experiences">חוויות מהדרכות</h2>
+      {experiences.map(({ id, body }) => <blockquote className="educator-experience-text" key={id}>{body}</blockquote>)}
+      <EducatorExperienceForm educatorId={id} signedIn={signedIn} />
+    </section>}
     <EducatorBackLink className="educator-back-bottom" />
   </main>;
 }
