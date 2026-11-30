@@ -11,7 +11,7 @@ export const metadata = { title: "קבוצות ומשאבים", robots: { index:
 
 type Resource = {
   id: string; kind: string; title: string; description: string; image_url: string | null;
-  destination: string; network: string | null; profile_id: string | null; editor_ids: string[];
+  destination: string; network: string | null; network_position: number | null; profile_id: string | null; editor_ids: string[];
   community: boolean; version: number; owner_id: string | null; pending: boolean; hidden: boolean;
 };
 
@@ -51,6 +51,11 @@ export default async function ResourcesDashboard() {
       {kind !== "whatsapp" && <label>העלאת תמונה (רשות) <input name="imageFile" type="file" accept="image/*" /></label>}
       {kind === "whatsapp" && <>
         <ResourceNetworkField current={resource?.network || ""} networks={networks} />
+        <label>מיקום בתוך הרשת (רשות)
+          <input className="input" name="networkPosition" type="number" min={1} max={9999} step={1}
+            defaultValue={resource?.network_position ?? ""} />
+        </label>
+        <p className="muted">1 מופיע ראשון, 2 אחריו וכן הלאה. קבוצות בלי מספר יופיעו אחריהן. אפשר להשאיר את השדה ריק לקבוצה עצמאית.</p>
         {mine && actor?.profileId && <label><input type="checkbox" name="onProfile" defaultChecked={Boolean(resource?.profile_id)} /> זו קבוצה שלי. הציגי אותה בכרטיס המדריכה שלי</label>}
       </>}
       {manages && kind === "second-hand" && <label><input type="checkbox" name="community" defaultChecked={resource?.community} /> תרומה לקהילה. כל המדריכות יכולות לערוך</label>}

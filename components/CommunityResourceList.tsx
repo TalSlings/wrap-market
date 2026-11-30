@@ -15,7 +15,9 @@ export default function CommunityResourceList({ items, fromProfile }: { items: R
     {stableResources([...sections.entries()], ([key]) => key).map(([key, section]) => (
       <section key={key} className={section.name ? "community-resource-network" : undefined}>
         {section.name && <h2>{section.name}</h2>}
-        {section.items.map((item) => <article className="section community-resource-card" key={item.id} id={`resource-${item.id}`}>
+        {section.items.sort((a, b) =>
+          (a.network_position ?? Infinity) - (b.network_position ?? Infinity) || 0,
+        ).map((item) => <article className="section community-resource-card" key={item.id} id={`resource-${item.id}`}>
           {item.image_url && (
             // eslint-disable-next-line @next/next/no-img-element
             <img className={item.kind === "whatsapp" ? "community-group-image" : undefined} src={item.image_url} alt="" width={88} height={88} loading="lazy" referrerPolicy="no-referrer" />
