@@ -8,7 +8,7 @@ import EducatorBackLink from "@/components/EducatorBackLink";
 import { PawnAvatar } from "@/components/PawnAvatar";
 import EducatorContactActions from "@/components/EducatorContactActions";
 import { pawnAvatarForSeed } from "@/lib/pawnAvatarSeed";
-import { educatorLead, emailLink, formatCompactServiceAreas, formatServiceAreas,
+import { educatorLead, emailLink, formatServiceAreas,
   getDirectoryData, hasMeaningfulText, safeWebUrl } from "@/lib/educators";
 import { ksharimPageMetadata } from "@/lib/siteMetadata";
 
@@ -63,9 +63,8 @@ export default async function EducatorProfilePage({ params }: { params: Promise<
   const signedIn = experiences ? Boolean((await (await createClient()).auth.getUser()).data.user) : false;
   const photo = safeWebUrl(educator.photo_url);
   const email = emailLink(educator.contact_email);
-  const compactAreas = formatCompactServiceAreas(educator, regions, subregions);
   const fullAreas = formatServiceAreas(educator, regions, subregions);
-  const lead = educatorLead(educator, 220);
+  const intro = hasMeaningfulText(educator.card_intro) ? educator.card_intro : null;
   const linkCandidates:Array<[string,string|null]> = [
     ["אתר", educator.website_url], ["Instagram", educator.instagram_url],
     ["Facebook", educator.facebook_url], ["רשת חברתית נוספת", educator.other_social_url],
@@ -79,41 +78,45 @@ export default async function EducatorProfilePage({ params }: { params: Promise<
     educator.availability_notes, educator.online_notes].some(hasMeaningfulText) ||
     educator.online_status !== "no";
 
-  const hasDetails = hasPractical || hasStory || hasProfessional || links.length > 0;
+  const hasDetails = hasPractical || hasProfessional || links.length > 0;
 
   return <main className="page educator-profile">
     {(hasDetails || experiences) && <nav className="educator-profile-nav" aria-label="ניווט בכרטיס המדריכה">
-      <a href="#overview">במבט ראשון</a>
+      <a href="#overview">היכרות</a>
       {hasDetails && <a href="#details">פרטים נוספים</a>}
       {experiences && <a href="#experiences">חוויות מהדרכות</a>}
     </nav>}
     <EducatorBackLink className="educator-back-top" />
 
-    <section id="overview" tabIndex={-1} className={`educator-profile-hero${educator.status === "paused" ? " educator-paused" : ""}`}>
-      <div className="educator-profile-media">
-        {photo?.startsWith("/") ? (
-          <Image src={photo} className="educator-profile-photo" alt="" width={760} height={620}
-            sizes="(max-width: 700px) calc(100vw - 32px), 46vw" priority />
-        ) : photo ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={photo} className="educator-profile-photo" alt="" />
-        ) : <PawnAvatar avatarKey={pawnAvatarForSeed(educator.id)} size={170} decorative />}
-      </div>
-      <div className="educator-profile-identity">
-        <p className="educator-profile-kicker">מדריכת נשיאה</p>
-        <h1>{educator.full_name}</h1>
-        {educator.brand_name && <p className="educator-brand">{educator.brand_name}</p>}
-        {educator.status === "paused" && <p className="educator-paused-label">לא מקבלת קהל כרגע</p>}
-        {compactAreas && <p className="educator-profile-areas">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg>
-          <span>{compactAreas}</span>
-        </p>}
-        {educator.online_status === "yes" && <p className="educator-profile-areas">מקבלת גם אונליין</p>}
-        {educator.online_status === "special" && <p className="educator-profile-areas">אונליין במקרים מיוחדים</p>}
-        {lead && <p className="educator-profile-intro">{lead}</p>}
-        <EducatorContactActions educatorId={educator.id} educatorName={educator.full_name} email={email} compact />
-      </div>
-    </section>
+    <div id="overview" tabIndex={-1}>
+      <section className={`educator-profile-hero${educator.status === "paused" ? " educator-paused" : ""}`}>
+        <div className="educator-profile-media">
+          {photo?.startsWith("/") ? (
+            <Image src={photo} className="educator-profile-photo" alt="" width={760} height={620}
+              sizes="(max-width: 700px) calc(100vw - 32px), 46vw" priority />
+          ) : photo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={photo} className="educator-profile-photo" alt="" />
+          ) : <PawnAvatar avatarKey={pawnAvatarForSeed(educator.id)} size={170} decorative />}
+        </div>
+        <div className="educator-profile-identity">
+          <p className="educator-profile-kicker">מדריכת נשיאה</p>
+          <h1>{educator.full_name}</h1>
+          {educator.brand_name && <p className="educator-brand">{educator.brand_name}</p>}
+          {educator.status === "paused" && <p className="educator-paused-label">לא מקבלת קהל כרגע</p>}
+          {intro && <p className="educator-profile-intro">{intro}</p>}
+          <EducatorContactActions educatorId={educator.id} educatorName={educator.full_name} email={email} compact />
+        </div>
+      </section>
+
+      {hasStory && <section className="educator-profile-section educator-story-section">
+        <div className="educator-section-heading"><div><h2>קצת עליי</h2></div></div>
+        {hasMeaningfulText(educator.about) && <div className="educator-story-block"><p>{educator.about}</p></div>}
+        {hasMeaningfulText(educator.teaching_approach) && <div className="educator-story-block educator-approach-block">
+          <h3>הגישה שלי בהדרכה ובנשיאה</h3><p>{educator.teaching_approach}</p>
+        </div>}
+      </section>}
+    </div>
 
     {hasDetails && <section id="details" tabIndex={-1} aria-labelledby="educator-details-heading">
       <h2 id="educator-details-heading">פרטים נוספים</h2>
@@ -129,13 +132,6 @@ export default async function EducatorProfilePage({ params }: { params: Promise<
           {hasMeaningfulText(educator.online_notes) && <div><h4>עוד על פגישה אונליין</h4><p>{educator.online_notes}</p></div>}
           {hasMeaningfulText(educator.availability_notes) && <div><h4>זמינות</h4><p>{educator.availability_notes}</p></div>}
         </div>
-      </section>}
-      {hasStory && <section className="educator-profile-section educator-story-section">
-        <div className="educator-section-heading"><div><p>נעים להכיר</p><h3>קצת עליי</h3></div></div>
-        {hasMeaningfulText(educator.about) && <div className="educator-story-block"><p>{educator.about}</p></div>}
-        {hasMeaningfulText(educator.teaching_approach) && <div className="educator-story-block educator-approach-block">
-          <h4>הגישה שלי בהדרכה ובנשיאה</h4><p>{educator.teaching_approach}</p>
-        </div>}
       </section>}
       {hasProfessional && <section className="educator-profile-section educator-professional-section">
         <div className="educator-section-heading">
@@ -161,15 +157,15 @@ export default async function EducatorProfilePage({ params }: { params: Promise<
       </section>}
     </section>}
 
-    <section className="educator-bottom-contact">
-      <h2>רוצה לדבר עם {educator.full_name}?</h2>
-      <EducatorContactActions educatorId={educator.id} educatorName={educator.full_name} email={email} />
-    </section>
     {experiences && <section id="experiences" tabIndex={-1} className="educator-profile-section" aria-labelledby="educator-experiences">
       <h2 id="educator-experiences">חוויות מהדרכות</h2>
       {experiences.map(({ id, body }) => <blockquote className="educator-experience-text" key={id}>{body}</blockquote>)}
       <EducatorExperienceForm educatorId={id} signedIn={signedIn} />
     </section>}
+    <section className="educator-bottom-contact">
+      <h2>רוצה לדבר עם {educator.full_name}?</h2>
+      <EducatorContactActions educatorId={educator.id} educatorName={educator.full_name} email={email} />
+    </section>
     <EducatorBackLink className="educator-back-bottom" />
   </main>;
 }
