@@ -977,3 +977,40 @@ button{cursor:pointer}
 
 .educator-profile-intro{overflow-wrap:anywhere}
 .educator-story-block h3{margin:0 0 8px;font-size:1.05rem}
+
+.educator-profile.page {
+  padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+}
+
+.educator-floating-contact {
+  position: fixed;
+  inset-inline-end: max(12px, calc((100vw - 920px) / 2 + 16px));
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 15;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 8px 13px;
+  border: 1px solid #5947ad;
+  border-radius: 999px;
+  background: #5947ad;
+  color: #fff;
+  box-shadow: 0 3px 12px rgba(29, 26, 34, .2);
+  font-size: .875rem;
+  font-weight: 750;
+}
+
+.educator-floating-contact:hover {
+  background: #47378f;
+}
+
+.educator-floating-contact svg {
+  flex: none;
+  width: 21px;
+  height: 21px;
+}
+
+.educator-profile #educator-contact {
+  scroll-margin-top: calc(var(--educator-header-height) + 76px);
+}

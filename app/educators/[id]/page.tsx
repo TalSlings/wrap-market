@@ -1,3 +1,5 @@
+import EducatorFloatingContact from "@/components/EducatorFloatingContact";
+import { primaryEducatorContact } from "@/lib/educator-primary-contact";
 import EducatorExperienceForm from "@/components/EducatorExperienceForm";
 import { publishedExperiences } from "@/lib/educator-feedback";
 import { createClient } from "@/lib/supabase/server";
@@ -59,7 +61,7 @@ export default async function EducatorProfilePage({ params }: { params: Promise<
   const { educators, regions, subregions } = await getDirectoryData();
   const educator = educators.find((e) => e.id === id);
   if (!educator) notFound();
-  const experiences = await publishedExperiences(id);
+  const [experiences, primaryContact] = await Promise.all([publishedExperiences(id), primaryEducatorContact(id)]);
   const signedIn = experiences ? Boolean((await (await createClient()).auth.getUser()).data.user) : false;
   const photo = safeWebUrl(educator.photo_url);
   const email = emailLink(educator.contact_email);
@@ -83,8 +85,8 @@ export default async function EducatorProfilePage({ params }: { params: Promise<
   return <main className="page educator-profile">
     {(hasDetails || experiences) && <nav className="educator-profile-nav" aria-label="ניווט בכרטיס המדריכה">
       <a href="#overview">היכרות</a>
-      {experiences && <a href="#experiences">חוויות מהדרכות</a>}
       {hasDetails && <a href="#details">פרטים נוספים</a>}
+      {experiences && <a href="#experiences">חוויות מהדרכות</a>}
     </nav>}
     <EducatorBackLink className="educator-back-top" />
 
@@ -105,7 +107,7 @@ export default async function EducatorProfilePage({ params }: { params: Promise<
           {educator.brand_name && <p className="educator-brand">{educator.brand_name}</p>}
           {educator.status === "paused" && <p className="educator-paused-label">לא מקבלת קהל כרגע</p>}
           {intro && <p className="educator-profile-intro">{intro}</p>}
-          <EducatorContactActions educatorId={educator.id} educatorName={educator.full_name} email={email} compact />
+          <EducatorContactActions educatorId={educator.id} educatorName={educator.full_name} email={email} compact highlightWhatsApp={false} />
         </div>
       </section>
 
@@ -118,11 +120,6 @@ export default async function EducatorProfilePage({ params }: { params: Promise<
       </section>}
     </div>
 
-    {experiences && <section id="experiences" tabIndex={-1} className="educator-profile-section" aria-labelledby="educator-experiences">
-      <h2 id="educator-experiences">חוויות מהדרכות</h2>
-      {experiences.map(({ id, body }) => <blockquote className="educator-experience-text" key={id}>{body}</blockquote>)}
-      <EducatorExperienceForm educatorId={id} signedIn={signedIn} />
-    </section>}
     {hasDetails && <section id="details" tabIndex={-1} aria-labelledby="educator-details-heading">
       <h2 id="educator-details-heading">פרטים נוספים</h2>
       {hasProfessional && <section className="educator-profile-section educator-professional-section">
@@ -162,10 +159,16 @@ export default async function EducatorProfilePage({ params }: { params: Promise<
       </section>}
     </section>}
 
-    <section className="educator-bottom-contact">
+    <section id="educator-contact" tabIndex={-1} className="educator-bottom-contact">
       <h2>רוצה לדבר עם {educator.full_name}?</h2>
-      <EducatorContactActions educatorId={educator.id} educatorName={educator.full_name} email={email} />
+      <EducatorContactActions educatorId={educator.id} educatorName={educator.full_name} email={email} highlightWhatsApp={false} />
     </section>
+    {experiences && <section id="experiences" tabIndex={-1} className="educator-profile-section" aria-labelledby="educator-experiences">
+      <h2 id="educator-experiences">חוויות מהדרכות</h2>
+      {experiences.map(({ id, body }) => <blockquote className="educator-experience-text" key={id}>{body}</blockquote>)}
+      <EducatorExperienceForm educatorId={id} signedIn={signedIn} />
+    </section>}
     <EducatorBackLink className="educator-back-bottom" />
+    <EducatorFloatingContact {...primaryContact} />
   </main>;
 }

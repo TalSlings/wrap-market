@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
 import { createClient } from "@/lib/supabase/client";
 import EducatorPhotoEditor from "@/components/EducatorPhotoEditor";
+import EducatorPrimaryContactEditor from "@/components/EducatorPrimaryContactEditor";
 
 type Region = { id: string; name: string; sort_order: number };
 type Subregion = { id: string; name: string; region_id: string; sort_order: number };
@@ -317,6 +318,7 @@ export default function EducatorWorkspace({ profile:initialProfile, managerProfi
         <EducatorPhotoEditor key={initialProfile.id} initialPhoto={initialProfile.photo_url} />
         <EducatorProfileEditor initialProfile={initialProfile} regions={regions} subregions={subregions}
           onSaved={()=>router.refresh()} />
+        <EducatorPrimaryContactEditor key={initialProfile.id} channel={initialProfile.primary_contact} tiktok={initialProfile.tiktok_url} />
         {isEducatorVisible(initialProfile) && <p><Link className="btn" href={`/educators/${initialProfile.id}`}>צפייה בכרטיס הציבורי</Link></p>}
       </div>
     </section> : <section className="dashboard-panel dashboard-panel-empty">
