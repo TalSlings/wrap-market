@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { feedbackConfig } from "@/lib/educator-feedback";
+import { feedbackConfig, publishedExperiences } from "@/lib/educator-feedback";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
@@ -78,8 +78,11 @@ export default async function AdminPage({
 
   const areasUnavailable=Boolean(regionsResult.error || subregionsResult.error);
   const unavailable=<p role="status">אזור המדריכות אינו זמין כרגע. כדאי לנסות שוב בהמשך.</p>;
+  const experiencesEnabled = profile?.published && ["active", "paused"].includes(profile.status)
+    ? (await publishedExperiences(profile.id)) !== null
+    : false;
   const myCard=workspaceResult.error || areasUnavailable ? unavailable : (
-    <EducatorWorkspace profile={profile} managerProfiles={[]} view="own"
+    <EducatorWorkspace profile={profile} managerProfiles={[]} view="own" experiencesEnabled={experiencesEnabled}
       regions={regions} subregions={subregions} />
   );
 
