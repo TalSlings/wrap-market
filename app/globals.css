@@ -1064,3 +1064,16 @@ button{cursor:pointer}
   max-width: none;
   pointer-events: none;
 }
+
+.resource-access-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.resource-access-table :is(th, td) {
+  padding: 8px 5px;
+  border-bottom: 1px solid #e2ddef;
+  text-align: center;
+}
+.resource-access-table th[scope="row"] {
+  text-align: start;
+}

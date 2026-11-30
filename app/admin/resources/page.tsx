@@ -11,7 +11,7 @@ export const metadata = { title: "קבוצות ומשאבים", robots: { index:
 
 type Resource = {
   id: string; kind: string; title: string; description: string; image_url: string | null;
-  destination: string; network: string | null; network_position: number | null; profile_id: string | null; editor_ids: string[];
+  destination: string; network: string | null; network_position: number | null; display_profile_ids: string[]; editor_ids: string[];
   community: boolean; version: number; owner_id: string | null; pending: boolean; hidden: boolean;
 };
 
@@ -19,31 +19,37 @@ export default async function ResourcesDashboard() {
   const actor = await resourceActor();
   if (!actor) redirect("/admin");
   const db = resourceDb();
-  const [resources, educators, notes, history] = await Promise.all([
+  const [resources, educators, notes, history, profiles] = await Promise.all([
     db.from("community_resources").select("*").returns<Resource[]>(),
     db.rpc("resource_educator_accounts").order("full_name"),
     db.from("community_resource_notes").select("*"),
     actor.manager ? db.from("community_resource_history").select("id,snapshot,created_at")
       .order("id", { ascending: false }).limit(30) : null,
+    db.from("educator_profiles").select("id,owner_id,full_name").eq("published", true).in("status", ["active", "paused"]),
   ]);
-  if (resources.error || educators.error || notes.error) throw new Error("Resources workspace unavailable");
+  if (resources.error || educators.error || notes.error || profiles.error) throw new Error("Resources workspace unavailable");
   const recommendation = notes.data.find((note) => note.key === "second-hand");
   const networks = [...new Map(resources.data
-    .filter((row) => row.kind === "whatsapp" && row.network && (!row.hidden || actor.manager || row.owner_id === actor.id))
+    .filter((row) => row.kind === "whatsapp" && row.network && (!row.hidden || actor.manager || row.editor_ids.includes(actor.id)))
     .map((row) => [row.network!.toLowerCase(), row.network!] as const)).values()]
     .sort((a, b) => a.localeCompare(b, "he"));
   const rows = resources.data.filter((row) =>
-    actor.manager || row.owner_id === actor.id || row.editor_ids.includes(actor.id) || row.community,
+    actor.manager || row.editor_ids.includes(actor.id) || row.community,
   ).sort((a, b) => Number(b.pending) - Number(a.pending) || a.title.localeCompare(b.title, "he"));
 
   const { manager, id: actorId } = actor;
   const accounts = educators.data as { owner_id: string; full_name: string }[];
 
+  const publicCards = profiles.data;
+  const accessRows = [
+    ...accounts.map((account) => ({ accountId: account.owner_id, name: account.full_name,
+      cardId: publicCards.find((card) => card.owner_id === account.owner_id)?.id ?? null })),
+    ...publicCards.filter((card) => !accounts.some((account) => account.owner_id === card.owner_id))
+      .map((card) => ({ accountId: null, name: card.full_name, cardId: card.id })),
+  ].sort((a, b) => a.name.localeCompare(b.name, "he"));
+
   function resourceForm(kind: string, resource?: Resource) {
-    const manages = !resource || manager || resource.owner_id === actorId;
-    const mine = !resource || resource.owner_id === actorId;
-    const currentOwner = resource ? resource.owner_id || "" : actorId;
-    const ownerListed = accounts.some((account) => account.owner_id === currentOwner);
+    const manages = !resource || manager || resource.editor_ids.includes(actorId);
     return <CommunityResourceForm key={resource?.version} cropImage={kind === "whatsapp"}>
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="id" value={resource?.id || ""} />
@@ -59,22 +65,23 @@ export default async function ResourcesDashboard() {
             defaultValue={resource?.network_position ?? ""} />
         </label>
         <p className="muted">1 מופיע ראשון, 2 אחריו וכן הלאה. קבוצות בלי מספר יופיעו אחריהן. אפשר להשאיר את השדה ריק לקבוצה עצמאית.</p>
-        {mine && actor?.profileId && <label><input type="checkbox" name="onProfile" defaultChecked={Boolean(resource?.profile_id)} /> הציגי את הקבוצה בכרטיס המדריכה שלי</label>}
       </>}
       {manages && kind === "second-hand" && <label><input type="checkbox" name="community" defaultChecked={resource?.community} /> תרומה לקהילה. כל המדריכות יכולות לערוך</label>}
-      {manages && <label>בעלת המשאב
-        <select className="select" name="owner" required defaultValue={ownerListed ? currentOwner : ""}>
-          {!ownerListed && <option value="">בחרי בעלת משאב</option>}
-          {accounts.map((person) => <option key={person.owner_id} value={person.owner_id}>{person.full_name}</option>)}
-        </select>
-      </label>}
-      {manages && <p className="muted">בעלת המשאב יכולה לנהל את הרשאות העריכה ולהציג קבוצת וואטסאפ בכרטיס שלה, אם יש לה כרטיס. העברת בעלות מסירה את הקבוצה מהכרטיס הקודם. עורכות נוספות יכולות לעדכן את פרטי המשאב.</p>}
       {manages && <details>
-        <summary>מדריכות נוספות שיכולות לערוך</summary>
-        {accounts.filter((person) => person.owner_id !== (resource?.owner_id ?? actor?.id)).map((person) => (
-          <div key={person.owner_id}><label><input type="checkbox" name="editors" value={person.owner_id}
-            defaultChecked={resource?.editor_ids.includes(person.owner_id)} /> {person.full_name}</label></div>
-        ))}
+        <summary>הרשאות והצגה בכרטיסים</summary>
+        <p>אפשר לסמן כמה מדריכות בכל עמודה. מי שמסומנת לעריכה יכולה לעדכן את הקישור והפרטים וגם לנהל את הטבלה. אפשר להציג משאב בכרטיס של מדריכה גם בלי לתת לה הרשאת עריכה.</p>
+        <table className="resource-access-table">
+          <thead><tr><th scope="col">מדריכה</th><th scope="col">יכולה לערוך</th><th scope="col">מוצג בכרטיס שלה</th></tr></thead>
+          <tbody>{accessRows.map(({ accountId, cardId, name }) => <tr key={accountId ?? cardId}>
+            <th scope="row">{name}</th>
+            <td>{accountId ? <input type="checkbox" name="editors" value={accountId}
+              aria-label={`הרשאת עריכה עבור ${name}`}
+              defaultChecked={resource ? resource.editor_ids.includes(accountId) : accountId === actorId} /> : <span>אין חשבון</span>}</td>
+            <td>{cardId ? <input type="checkbox" name="displayProfiles" value={cardId}
+              aria-label={`הצגה בכרטיס של ${name}`}
+              defaultChecked={resource?.display_profile_ids.includes(cardId)} /> : <span>אין כרטיס</span>}</td>
+          </tr>)}</tbody>
+        </table>
       </details>}
     </CommunityResourceForm>;
   }
@@ -108,7 +115,6 @@ export default async function ResourcesDashboard() {
       <details>
         <summary>{row.title}{row.hidden ? " (מוסתר)" : row.pending ? " (ממתין לבדיקה)" : ""}</summary>
         <p>{row.kind === "whatsapp" ? "קבוצת וואטסאפ" : row.community ? "יד 2 · תרומה לקהילה" : "יד 2"}</p>
-        {row.owner_id && <p>בעלת המשאב: {accounts.find((person) => person.owner_id === row.owner_id)?.full_name || "צוות האתר"}</p>}
         {resourceForm(row.kind, row)}
       </details>
       {actor.manager && <form action={reviewResource} className="toolbar">

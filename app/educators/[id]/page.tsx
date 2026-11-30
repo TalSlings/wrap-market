@@ -1,3 +1,4 @@
+import Link from "next/link";
 import CommunityResourceList from "@/components/CommunityResourceList";
 import { publicResources, resourceActor } from "@/lib/community-resources";
 import EducatorFloatingContact from "@/components/EducatorFloatingContact";
@@ -63,10 +64,16 @@ export default async function EducatorProfilePage({ params }: { params: Promise<
   const { educators, regions, subregions } = await getDirectoryData();
   const educator = educators.find((e) => e.id === id);
   if (!educator) notFound();
-  const [experiences, primaryContact] = await Promise.all([publishedExperiences(id), primaryEducatorContact(id)]);
-  const groups = await publicResources("whatsapp", id).catch(() => []);
-  const showGroups = groups.length > 0 && (process.env.PUBLIC_EDUCATOR_GROUPS === "true" || Boolean(await resourceActor()));
-  const signedIn = experiences ? Boolean((await (await createClient()).auth.getUser()).data.user) : false;
+  const client = await createClient();
+  const [experiences, primaryContact, groups, secondHand, shelf] = await Promise.all([
+    publishedExperiences(id), primaryEducatorContact(id),
+    publicResources("whatsapp", id).catch(() => []),
+    publicResources("second-hand", id).catch(() => []),
+    client.rpc("get_educator_shelf_link", { p_educator_id: id }).maybeSingle<{ seller_id: string }>(),
+  ]);
+  const showResources = (groups.length > 0 || secondHand.length > 0) &&
+    (process.env.PUBLIC_EDUCATOR_GROUPS === "true" || Boolean(await resourceActor()));
+  const signedIn = experiences ? Boolean((await client.auth.getUser()).data.user) : false;
   const photo = safeWebUrl(educator.photo_url);
   const email = emailLink(educator.contact_email);
   const fullAreas = formatServiceAreas(educator, regions, subregions);
@@ -112,6 +119,7 @@ export default async function EducatorProfilePage({ params }: { params: Promise<
           {educator.status === "paused" && <p className="educator-paused-label">לא מקבלת קהל כרגע</p>}
           {intro && <p className="educator-profile-intro">{intro}</p>}
           <EducatorContactActions educatorId={educator.id} educatorName={educator.full_name} email={email} compact highlightWhatsApp={false} />
+          {shelf.data && <p><Link className="btn" href={`/seller/${shelf.data.seller_id}`}>למדף שלי בשוק הארוגים</Link></p>}
         </div>
       </section>
 
@@ -172,9 +180,13 @@ export default async function EducatorProfilePage({ params }: { params: Promise<
       {experiences.map(({ id, body }) => <blockquote className="educator-experience-text" key={id}>{body}</blockquote>)}
       <EducatorExperienceForm educatorId={id} signedIn={signedIn} />
     </section>}
-    {showGroups && <section className="educator-profile-section">
+    {showResources && groups.length > 0 && <section className="educator-profile-section">
       <h2>קבוצות וואטסאפ</h2>
       <CommunityResourceList items={groups} fromProfile={id} />
+    </section>}
+    {showResources && secondHand.length > 0 && <section className="educator-profile-section">
+      <h2>משאבים לקניית יד 2</h2>
+      <CommunityResourceList items={secondHand} fromProfile={id} />
     </section>}
     <EducatorBackLink className="educator-back-bottom" />
     <EducatorFloatingContact {...primaryContact} />

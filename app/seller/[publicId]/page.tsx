@@ -68,6 +68,9 @@ export default async function SellerPage({
     notFound();
   }
 
+  const { data: educator } = await s.rpc("get_educator_shelf_link", { p_seller_id: publicId })
+    .maybeSingle<{ educator_id: string }>();
+
   const ids = (idRows || []).map(
     (x: any) => x.listing_id
   );
@@ -170,6 +173,9 @@ export default async function SellerPage({
             )}
             <div>
               <h1>{title}</h1>
+              {educator && <Link className="btn" href={`/educators/${educator.educator_id}`}>
+                יד שנייה ממדריכה · לכרטיס המדריכה
+              </Link>}
               <div className="muted">
                 {profile.active_listing_count}{" "}
                 {Number(profile.active_listing_count) === 1
