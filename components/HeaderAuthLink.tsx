@@ -71,7 +71,7 @@ export default function HeaderAuthLink({
 
       if (!active) return;
       setProfile(nextProfile || null);
-      setIsAdmin(Boolean(adminRow || dashboardContext?.has_educator_profile || dashboardContext?.is_manager));
+      setIsAdmin(Boolean(adminRow || dashboardContext?.has_educator_profile || dashboardContext?.is_manager || dashboardContext?.is_instructor === true));
     }
 
     supabase.auth.getSession().then(({ data }) => applySession(data.session));
