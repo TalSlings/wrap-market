@@ -12,9 +12,10 @@ export default function EducatorCard({ educator, regions, subregions }: {
   subregions = subregions || [];
   const photo = safeWebUrl(educator.photo_url);
   const areas = formatCompactServiceAreas(educator, regions, subregions);
-  const personalSource = [educator.card_intro, educator.about, educator.teaching_approach]
-    .find(hasMeaningfulText);
-  const lead = personalSource ? truncateCardText(personalSource, 145) : null;
+  const fallbackIntro = [educator.about, educator.teaching_approach].find(hasMeaningfulText);
+  const lead = hasMeaningfulText(educator.card_intro)
+    ? educator.card_intro
+    : truncateCardText(fallbackIntro, 145);
   const firstName = educator.full_name.trim().split(/\s+/)[0];
   return (
     <Link className={`educator-card${educator.status === "paused" ? " educator-paused" : ""}`}
