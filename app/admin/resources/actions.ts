@@ -5,6 +5,7 @@ import { resourceActor, resourceDb, resourceId, resourceUrl } from "@/lib/commun
 
 function refreshResources() {
   revalidatePath("/admin/resources");
+  revalidatePath("/admin/updates");
   revalidatePath("/whatsapp-groups");
   revalidatePath("/second-hand");
   revalidatePath("/educators/[id]", "page");

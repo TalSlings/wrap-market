@@ -100,7 +100,8 @@ export async function sanitizeImage(
 export async function sanitizeProfileImage(
   file: File,
   size = 512,
-  quality = 0.86
+  quality = 0.86,
+  crop = { zoom: 1, x: 50, y: 50 }
 ): Promise<Blob> {
   let decoded: DecodedImage;
   try {
@@ -110,9 +111,9 @@ export async function sanitizeProfileImage(
   }
 
   try {
-    const sourceSize = Math.min(decoded.width, decoded.height);
-    const sourceX = Math.round((decoded.width - sourceSize) / 2);
-    const sourceY = Math.round((decoded.height - sourceSize) / 2);
+    const sourceSize = Math.min(decoded.width, decoded.height) / crop.zoom;
+    const sourceX = Math.round((decoded.width - sourceSize) * crop.x / 100);
+    const sourceY = Math.round((decoded.height - sourceSize) * crop.y / 100);
     const canvas = document.createElement("canvas");
     canvas.width = size;
     canvas.height = size;

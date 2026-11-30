@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import EducatorDashboardNav from "@/components/EducatorDashboardNav";
+import ResourceNetworkField from "@/components/ResourceNetworkField";
 import CommunityResourceForm from "@/components/CommunityResourceForm";
 import { resourceActor, resourceDb } from "@/lib/community-resources";
 import { approveResourceNote, restoreResourceVersion, reviewResource } from "./actions";
@@ -26,7 +28,10 @@ export default async function ResourcesDashboard() {
   ]);
   if (resources.error || educators.error || notes.error) throw new Error("Resources workspace unavailable");
   const recommendation = notes.data.find((note) => note.key === "second-hand");
-  const announcement = notes.data.find((note) => note.key === "announcement");
+  const networks = [...new Map(resources.data
+    .filter((row) => row.kind === "whatsapp" && row.network && (!row.hidden || actor.manager || row.owner_id === actor.id))
+    .map((row) => [row.network!.toLowerCase(), row.network!] as const)).values()]
+    .sort((a, b) => a.localeCompare(b, "he"));
   const rows = resources.data.filter((row) =>
     actor.manager || row.owner_id === actor.id || row.editor_ids.includes(actor.id) || row.community,
   ).sort((a, b) => Number(b.pending) - Number(a.pending) || a.title.localeCompare(b.title, "he"));
@@ -36,17 +41,17 @@ export default async function ResourcesDashboard() {
   function resourceForm(kind: string, resource?: Resource) {
     const manages = !resource || manager || resource.owner_id === actorId;
     const mine = !resource || resource.owner_id === actorId;
-    return <CommunityResourceForm key={resource?.version}>
+    return <CommunityResourceForm key={resource?.version} cropImage={kind === "whatsapp"}>
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="id" value={resource?.id || ""} />
       <input type="hidden" name="version" value={resource?.version || 0} />
       <label>שם <input className="input" name="title" required maxLength={120} defaultValue={resource?.title} /></label>
       <label>תיאור <textarea className="textarea" name="description" maxLength={2500} defaultValue={resource?.description} /></label>
       <label>{kind === "whatsapp" ? "קישור הזמנה לוואטסאפ" : "קישור למשאב"} <input className="input" name="destination" type="url" required dir="ltr" defaultValue={resource?.destination} /></label>
-      <label>העלאת תמונה (רשות) <input name="imageFile" type="file" accept="image/*" /></label>
+      {kind !== "whatsapp" && <label>העלאת תמונה (רשות) <input name="imageFile" type="file" accept="image/*" /></label>}
       <label>או כתובת תמונה (רשות) <input className="input" name="image" type="url" dir="ltr" defaultValue={resource?.image_url || ""} /></label>
       {kind === "whatsapp" && <>
-        <label>שם הרשת, לקיבוץ עם קבוצות נוספות (רשות) <input className="input" name="network" maxLength={100} defaultValue={resource?.network || ""} /></label>
+        <ResourceNetworkField current={resource?.network || ""} networks={networks} />
         {mine && actor?.profileId && <label><input type="checkbox" name="onProfile" defaultChecked={Boolean(resource?.profile_id)} /> זו קבוצה שלי. הציגי אותה בכרטיס המדריכה שלי</label>}
       </>}
       {manages && kind === "second-hand" && <label><input type="checkbox" name="community" defaultChecked={resource?.community} /> תרומה לקהילה. כל המדריכות יכולות לערוך</label>}
@@ -61,23 +66,14 @@ export default async function ResourcesDashboard() {
   }
 
   return <main className="page">
-    <nav className="toolbar" aria-label="לוח הבקרה">
-      <Link className="btn" href="/admin">לוח בקרה</Link>
-      <Link className="btn primary" href="/admin/resources" aria-current="page">קבוצות ומשאבים</Link>
-    </nav>
+    <EducatorDashboardNav current="/admin/resources" />
     <h1>קבוצות ומשאבים</h1>
+    <p>זה מרחב משותף למדריכות קשרים. כאן אתן מוסיפות קבוצות ומשאבים, מעדכנות קישורים ותורמות ידע לכל קהילת הנשיאה.</p>
     <p><Link href="/whatsapp-groups">קבוצות וואטסאפ באתר</Link> · <Link href="/second-hand">איפה לקנות יד 2 באתר</Link></p>
-    {announcement && <section className="section">
-      <h2>עדכונים למדריכות</h2>
-      {actor.manager ? <CommunityResourceForm note key={announcement.version}>
-        <input type="hidden" name="key" value="announcement" />
-        <input type="hidden" name="version" value={announcement.version} />
-        <label>עדכון למדריכות <textarea className="textarea" name="body" maxLength={6000} defaultValue={announcement.body} /></label>
-      </CommunityResourceForm> : <p className="community-resource-text">{announcement.body}</p>}
-    </section>}
     {recommendation && <section className="section">
       <h2>המלצות כלליות ליד 2</h2>
-      <CommunityResourceForm note key={recommendation.version}>
+      <p>יש לך הרשאה לערוך את ההמלצות כפי שהן מופיעות לכל המשתמשים באתר. זה תוכן משותף, אז כדאי לערוך בחוכמה ובשיקול דעת.</p>
+      <CommunityResourceForm note confirmPublicEdit key={recommendation.version}>
         <input type="hidden" name="key" value="second-hand" />
         <input type="hidden" name="version" value={recommendation.version} />
         <label>המלצות שמופיעות בראש עמוד יד 2 <textarea className="textarea" name="body" maxLength={6000} defaultValue={recommendation.body} /></label>

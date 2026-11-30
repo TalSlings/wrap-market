@@ -1038,3 +1038,15 @@ button{cursor:pointer}
 .community-resource-text {
   white-space: pre-wrap;
 }
+
+.community-resource-card img.community-group-image,
+.community-group-crop-preview {
+  border-radius: 50%;
+}
+
+.community-group-crop-preview {
+  display: block;
+  width: 112px;
+  height: 112px;
+  object-fit: cover;
+}
