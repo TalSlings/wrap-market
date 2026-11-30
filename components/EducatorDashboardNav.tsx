@@ -1,14 +1,34 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
 
-const tabs = [
-  ["/admin", "לוח בקרה"],
-  ["/admin/resources", "קבוצות ומשאבים"],
-  ["/admin/updates", "עדכונים למדריכות"],
-] as const;
+export default function EducatorDashboardNav({ manager, resources, feedback }: {
+  manager: boolean; resources: boolean; feedback: boolean;
+}) {
+  const pathname = usePathname();
+  const query = useSearchParams();
+  const tab = query.get("tab") || "attention";
+  const marketTabs = [
+    ["listings", "מודעות"],
+    ["catalog", "יצרנים וחומרים"],
+    ["settings", "הגדרות לוח"],
+  ];
+  function link(href: string, label: string, active: boolean, market = false) {
+    return <Link key={href} href={href} aria-current={active ? "page" : undefined}
+      className={`btn${active ? " primary" : ""}${market ? " dashboard-market-tab" : ""}`}>{label}</Link>;
+  }
+  const onDashboard = pathname === "/admin";
 
-export default function EducatorDashboardNav({ current }: { current: typeof tabs[number][0] }) {
-  return <nav className="toolbar" aria-label="לוח הבקרה">
-    {tabs.map(([href, label]) => <Link key={href} className={href === current ? "btn primary" : "btn"}
-      href={href} aria-current={href === current ? "page" : undefined}>{label}</Link>)}
+  return <nav className="toolbar dashboard-tabs" aria-label="לשוניות לוח הבקרה">
+    {manager && link("/admin", "דורש טיפול", onDashboard && tab === "attention")}
+    {resources && link("/admin/updates", "עדכונים למדריכות", pathname === "/admin/updates")}
+    {resources && link("/admin/resources", "קבוצות ומשאבים", pathname === "/admin/resources")}
+    {link("/admin?tab=my-card", "הכרטיס שלי", onDashboard && tab === "my-card")}
+    {manager && link("/admin?tab=educators", "ניהול מדריכות", onDashboard && tab === "educators")}
+    {feedback && link("/admin/educator-feedback", "פניות וחוויות", pathname === "/admin/educator-feedback")}
+    {manager && marketTabs.map(([key, label]) => link(`/admin?tab=${key}`, label, onDashboard && tab === key, true))}
+    {manager && link("/admin?tab=users", "משתמשות", onDashboard && tab === "users")}
+    {manager && link("/admin?tab=regions", "אזורים", onDashboard && tab === "regions")}
   </nav>;
 }

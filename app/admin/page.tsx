@@ -1,11 +1,10 @@
-import Link from "next/link";
 import InstructorAccessForm from "@/components/InstructorAccessForm";
-import EducatorDashboardNav from "@/components/EducatorDashboardNav";
+import DashboardActivity from "./activity";
 import { feedbackConfig, publishedExperiences } from "@/lib/educator-feedback";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
-import AdminClient from "@/components/AdminClient";
+import AdminClient, { type AdminTab } from "@/components/AdminClient";
 import EducatorWorkspace from "@/components/EducatorWorkspace";
 import { ksharimPageMetadata } from "@/lib/siteMetadata";
 
@@ -26,7 +25,7 @@ export default async function AdminPage({
   const {data:{user}}=await s.auth.getUser();
   if (!user) redirect("/login?next=/admin");
   const {tab}=await searchParams;
-  const initialTab=tab==="educators" || tab==="my-card" ? tab : undefined;
+
 
   const [contextResult,workspaceResult,regionsResult,subregionsResult,legacyAdminResult]=await Promise.all([
     s.rpc("get_my_dashboard_context"),
@@ -45,6 +44,14 @@ export default async function AdminPage({
     redirect("/account");
   }
 
+  const aliases: Record<string, AdminTab> = { manufacturers: "catalog", materials: "catalog", notes: "settings", colors: "settings" };
+  if (isManager && typeof tab === "string" && Object.hasOwn(aliases, tab)) redirect(`/admin?tab=${aliases[tab]}`);
+  if (!isManager && tab !== "my-card" && canManageResources) redirect("/admin/updates");
+  const selectedTab = typeof tab === "string" && ["listings", "catalog", "settings", "users", "regions", "educators", "my-card"].includes(tab)
+    ? tab as AdminTab : "attention";
+  const canManageColors = isManager && selectedTab === "settings" &&
+    (await s.rpc("can_manage_market_colors")).data === true;
+
   const regions=regionsResult.data || [];
   const subregions=subregionsResult.data || [];
   let managerProfiles:any[]=[];
@@ -62,7 +69,7 @@ export default async function AdminPage({
         .neq("status","deleted").order("updated_at",{ascending:false}),
       s.from("manufacturers").select("*").order("name"),
       s.from("materials").select("*").order("name"),
-      s.from("colors").select("*").order("sort_order"),
+      canManageColors ? s.from("colors").select("*").order("sort_order") : Promise.resolve({ data: [] }),
       s.from("help_notes").select("*").order("section_label").order("placement"),
       s.rpc("admin_list_sellers"),
       s.from("site_settings").select("allow_incomplete_listings").eq("singleton",true).maybeSingle(),
@@ -91,20 +98,14 @@ export default async function AdminPage({
 
   return <main className="page">
     <h1>לוח בקרה</h1>
-    {canManageResources && <EducatorDashboardNav current="/admin" />}
-    {(user.id === feedback?.primaryId || user.id === feedback?.alternate?.id) &&
-      <p><Link href="/admin/educator-feedback">פניות וחוויות מהדרכות</Link></p>}
-    {isManager && <InstructorAccessForm />}
-    {isManager ? <AdminClient userId={user.id} listings={listings} manufacturers={manufacturers}
+    {isManager ? <AdminClient key={selectedTab} userId={user.id} listings={listings} manufacturers={manufacturers}
       materials={materials} colors={colors} regions={marketRegions} subregions={marketSubregions}
-      notes={notes} sellers={sellers} allowIncomplete={allowIncomplete} initialTab={initialTab}
+      notes={notes} sellers={sellers} allowIncomplete={allowIncomplete} tab={selectedTab} canManageColors={canManageColors}
+      activity={selectedTab === "attention" ? <DashboardActivity /> : null}
       myCard={myCard}
       educatorManagement={educatorManagerUnavailable || areasUnavailable ? unavailable : (
-        <EducatorWorkspace profile={null} managerProfiles={managerProfiles} view="manager"
-          regions={regions} subregions={subregions} />
-      )} /> : <>
-      <div className="toolbar"><span className="btn primary">הכרטיס שלי</span></div>
-      {myCard}
-    </>}
+        <><InstructorAccessForm /><EducatorWorkspace profile={null} managerProfiles={managerProfiles} view="manager"
+          regions={regions} subregions={subregions} /></>
+      )} /> : myCard}
   </main>;
 }

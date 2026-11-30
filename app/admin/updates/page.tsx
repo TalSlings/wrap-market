@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import CommunityResourceForm from "@/components/CommunityResourceForm";
-import EducatorDashboardNav from "@/components/EducatorDashboardNav";
 import { resourceActor, resourceDb } from "@/lib/community-resources";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +13,6 @@ export default async function EducatorUpdates() {
   if (error) throw new Error("Educator updates unavailable");
 
   return <main className="page">
-    <EducatorDashboardNav current="/admin/updates" />
     <h1>עדכונים למדריכות</h1>
     {data && actor.manager ? <CommunityResourceForm note key={data.version}>
       <input type="hidden" name="key" value="announcement" />

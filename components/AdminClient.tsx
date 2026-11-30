@@ -5,16 +5,7 @@ import Link from "next/link";
 import { WovenCorner } from "@/components/DesignMotifs";
 import { createClient } from "@/lib/supabase/client";
 
-type EducatorTab = "educators" | "my-card";
-type Tab = EducatorTab
-  | "attention"
-  | "listings"
-  | "manufacturers"
-  | "materials"
-  | "users"
-  | "notes"
-  | "colors"
-  | "regions";
+export type AdminTab = "attention" | "listings" | "catalog" | "settings" | "users" | "regions" | "educators" | "my-card";
 
 type Placement = "search" | "listing" | "form";
 
@@ -90,7 +81,9 @@ export default function AdminClient({
   notes: initialNotes,
   sellers: initialSellers,
   allowIncomplete: initialAllowIncomplete,
-  initialTab,
+  tab,
+  canManageColors,
+  activity,
   educatorManagement,
   myCard,
 }: {
@@ -104,13 +97,14 @@ export default function AdminClient({
   notes: any[];
   sellers: any[];
   allowIncomplete: boolean;
-  initialTab?: EducatorTab;
+  tab: AdminTab;
+  canManageColors: boolean;
+  activity: ReactNode;
   educatorManagement: ReactNode;
   myCard: ReactNode;
 }) {
   const s = createClient();
 
-  const [tab, setTab] = useState<Tab>(initialTab || "attention");
   const educatorTab = tab === "educators" || tab === "my-card";
   const [q, setQ] = useState("");
   const [msg, setMsg] = useState("");
@@ -163,34 +157,6 @@ export default function AdminClient({
   const attentionCount =
     attentionManufacturers.length +
     attentionMaterials.length;
-
-  const tabs: {
-    key: Tab;
-    label: string;
-  }[] = [
-    {
-      key: "attention",
-      label: `דורש טיפול${attentionCount ? ` (${attentionCount})` : ""}`,
-    },
-    { key: "listings", label: `מודעות (${listings.length})` },
-    {
-      key: "manufacturers",
-      label: `יצרנים (${manufacturers.length})`,
-    },
-    {
-      key: "materials",
-      label: `חומרים (${materials.length})`,
-    },
-    {
-      key: "users",
-      label: `משתמשות (${sellers.length})`,
-    },
-    { key: "notes", label: "הערות והנחיות" },
-    { key: "colors", label: `צבעים (${colors.length})` },
-    { key: "regions", label: `אזורים (${regions.length})` },
-    { key: "educators", label: "ניהול מדריכות" },
-    { key: "my-card", label: "הכרטיס שלי" },
-  ];
 
   const notify = (text: string) => {
     setMsg(text);
@@ -782,6 +748,7 @@ export default function AdminClient({
       .update(patch)
       .eq("id", id);
 
+    if (error) notify("לא הצלחנו לעדכן את הצבע.");
     if (!error) {
       setColors((rows) =>
         rows.map((x) =>
@@ -1223,27 +1190,10 @@ export default function AdminClient({
 
   return (
     <>
-      <nav className="toolbar" style={{ flexWrap: "wrap" }} aria-label="לשוניות לוח הבקרה">
-        {tabs.map((x) => (
-          <button type="button" key={x.key} className={"btn " + (tab === x.key ? "primary" : "")}
-            aria-pressed={tab === x.key}
-            onClick={() => {
-              const url = new URL(window.location.href);
-              if (x.key === "educators" || x.key === "my-card") url.searchParams.set("tab", x.key);
-              else url.searchParams.delete("tab");
-              window.history.replaceState(null, "", url);
-              setTab(x.key);
-              setQ("");
-            }}>
-            {x.label}
-          </button>
-        ))}
-      </nav>
-
       {tab === "educators" && educatorManagement}
       {tab === "my-card" && myCard}
 
-      {!educatorTab && <div className="section">
+      {tab === "settings" && <div className="section">
         <h2>הגדרות הלוח</h2>
 
         <label
@@ -1278,7 +1228,7 @@ export default function AdminClient({
         </div>
       )}
 
-      {!educatorTab && tab !== "notes" &&
+      {!educatorTab && tab !== "settings" &&
         tab !== "attention" && (
           <div className="field">
             <label>חיפוש</label>
@@ -1296,10 +1246,11 @@ export default function AdminClient({
       {tab === "attention" && (
         <div className="section">
           <h2>דורש טיפול</h2>
+          {activity}
 
           {attentionCount === 0 ? (
             <p className="muted">
-              אין כרגע פריטים שממתינים לבדיקה.
+              אין כרגע יצרנים או חומרים שממתינים לבדיקה.
             </p>
           ) : (
             <>
@@ -1431,7 +1382,7 @@ export default function AdminClient({
         </div>
       )}
 
-      {tab === "manufacturers" && (
+      {tab === "catalog" && (
         <div className="section">
           <h2>יצרנים</h2>
 
@@ -1467,7 +1418,7 @@ export default function AdminClient({
         </div>
       )}
 
-      {tab === "materials" && (
+      {tab === "catalog" && (
         <div className="section">
           <h2>חומרים</h2>
 
@@ -1687,7 +1638,7 @@ export default function AdminClient({
         </div>
       )}
 
-      {tab === "notes" && (
+      {tab === "settings" && (
         <div className="section">
           <h2>הערות והנחיות</h2>
 
@@ -1871,7 +1822,7 @@ export default function AdminClient({
         </div>
       )}
 
-      {tab === "colors" && (
+      {tab === "settings" && canManageColors && (
         <div className="section">
           <h2>צבעים</h2>
 

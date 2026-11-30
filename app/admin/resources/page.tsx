@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import EducatorDashboardNav from "@/components/EducatorDashboardNav";
 import ResourceNetworkField from "@/components/ResourceNetworkField";
 import ResourceStatusActions from "@/components/ResourceStatusActions";
 import CommunityResourceForm from "@/components/CommunityResourceForm";
@@ -88,7 +87,6 @@ export default async function ResourcesDashboard() {
   }
 
   return <main className="page">
-    <EducatorDashboardNav current="/admin/resources" />
     <h1>קבוצות ומשאבים</h1>
     <p>זה מרחב משותף למדריכות קשרים. כאן אתן מוסיפות קבוצות ומשאבים, מעדכנות קישורים ותורמות ידע לכל קהילת הנשיאה.</p>
     <p><Link href="/whatsapp">קבוצות וואטסאפ באתר</Link> · <Link href="/second-hand">איפה לקנות יד 2 באתר</Link></p>
