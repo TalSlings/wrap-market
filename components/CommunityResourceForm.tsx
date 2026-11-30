@@ -19,6 +19,7 @@ export default function CommunityResourceForm({ children, note = false, confirmP
     event.preventDefault();
     if (busy) return;
     if (confirmPublicEdit && !window.confirm("השמירה תעדכן מיד את ההמלצות בעמוד ״איפה לקנות יד 2״ לכל מי שמבקר באתר. לשמור את השינויים?")) return;
+    const editor = event.currentTarget.closest("details");
     const form = new FormData(event.currentTarget);
     setBusy(true);
     setMessage("");
@@ -35,6 +36,10 @@ export default function CommunityResourceForm({ children, note = false, confirmP
       }
       const error = await (note ? saveResourceNote(form) : saveResource(form));
       setMessage(error || "השינויים נשמרו.");
+      if (!error && editor?.isConnected) {
+        editor.open = false;
+        editor.querySelector("summary")?.focus();
+      }
       if (!error && !note && !form.get("id")) {
         setImage(null);
         setCrop(defaultGroupCrop);

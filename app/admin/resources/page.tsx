@@ -72,11 +72,14 @@ export default async function ResourcesDashboard() {
     {recommendation && <section className="section">
       <h2>המלצות כלליות ליד 2</h2>
       <p>יש לך הרשאה לערוך את ההמלצות כפי שהן מופיעות לכל המשתמשים באתר. זה תוכן משותף, אז כדאי לערוך בחוכמה ובשיקול דעת.</p>
-      <CommunityResourceForm note confirmPublicEdit key={recommendation.version}>
-        <input type="hidden" name="key" value="second-hand" />
-        <input type="hidden" name="version" value={recommendation.version} />
-        <label>המלצות שמופיעות בראש עמוד יד 2 <textarea className="textarea" name="body" maxLength={6000} defaultValue={recommendation.body} /></label>
-      </CommunityResourceForm>
+      <details>
+        <summary>עריכת ההמלצות</summary>
+        <CommunityResourceForm note confirmPublicEdit key={recommendation.version}>
+          <input type="hidden" name="key" value="second-hand" />
+          <input type="hidden" name="version" value={recommendation.version} />
+          <label>המלצות שמופיעות בראש עמוד יד 2 <textarea className="textarea" name="body" maxLength={6000} defaultValue={recommendation.body} /></label>
+        </CommunityResourceForm>
+      </details>
       {actor.manager && recommendation.pending && <form action={approveResourceNote}>
         <input type="hidden" name="version" value={recommendation.version} />
         <button className="btn">אישור ההמלצות</button>
