@@ -18,7 +18,7 @@ export default function CommunityResourceList({ items, fromProfile }: { items: R
         {section.items.map((item) => <article className="section community-resource-card" key={item.id} id={`resource-${item.id}`}>
           {item.image_url && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={item.image_url} alt="" width={88} height={88} loading="lazy" referrerPolicy="no-referrer" />
+            <img className={item.kind === "whatsapp" ? "community-group-image" : undefined} src={item.image_url} alt="" width={88} height={88} loading="lazy" referrerPolicy="no-referrer" />
           )}
           <div>
             {section.name ? <h3>{item.title}</h3> : <h2>{item.title}</h2>}

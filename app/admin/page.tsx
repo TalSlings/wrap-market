@@ -1,4 +1,5 @@
 import Link from "next/link";
+import EducatorDashboardNav from "@/components/EducatorDashboardNav";
 import { feedbackConfig, publishedExperiences } from "@/lib/educator-feedback";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
@@ -89,8 +90,7 @@ export default async function AdminPage({
 
   return <main className="page">
     <h1>לוח בקרה</h1>
-    {canManageResources &&
-      <div className="toolbar"><Link className="btn" href="/admin/resources">קבוצות ומשאבים</Link></div>}
+    {canManageResources && <EducatorDashboardNav current="/admin" />}
     {(user.id === feedback?.primaryId || user.id === feedback?.alternate?.id) &&
       <p><Link href="/admin/educator-feedback">פניות וחוויות מהדרכות</Link></p>}
     {isManager ? <AdminClient userId={user.id} listings={listings} manufacturers={manufacturers}
