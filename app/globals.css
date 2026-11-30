@@ -320,7 +320,7 @@ button{cursor:pointer}
 @media(max-width:650px){
   .educator-grid{grid-template-columns:1fr}
   .educator-profile-hero{grid-template-columns:1fr}
-  .educator-profile-media{min-height:0;aspect-ratio:4/3;border-inline-end:0;border-bottom:1px solid #1d1a22}
+  .educator-profile-media{min-height:0;aspect-ratio:16/9;border-inline-end:0;border-bottom:1px solid #1d1a22}
   .educator-profile-photo{min-height:0}
   .educator-profile-identity{padding:24px 18px 22px}
   .educator-profile-intro{margin:16px 0!important;font-size:1.04rem}
@@ -974,3 +974,6 @@ button{cursor:pointer}
   border-radius: var(--radius);
   object-fit: cover;
 }
+
+.educator-profile-intro{overflow-wrap:anywhere}
+.educator-story-block h3{margin:0 0 8px;font-size:1.05rem}
