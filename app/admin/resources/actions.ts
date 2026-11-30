@@ -20,13 +20,10 @@ export async function saveResource(form: FormData) {
   const title = String(form.get("title") || "").trim();
   const description = String(form.get("description") || "").trim();
   const network = String(form.get("network") || "").trim();
-  const rawImage = String(form.get("image") || "").trim();
   const destination = resourceUrl(String(form.get("destination") || "").trim());
-  const image = rawImage ? resourceUrl(rawImage) : null;
   if ((kind !== "whatsapp" && kind !== "second-hand") || !title || title.length > 120 ||
     description.length > 2500 || network.length > 100 || !destination ||
     (kind === "whatsapp" && (destination.hostname !== "chat.whatsapp.com" || destination.pathname.length < 2)) ||
-    (rawImage && (!image || image.hostname === "chat.whatsapp.com")) ||
     /chat\.whatsapp\.com/i.test(`${title} ${description} ${network}`)) {
     return "בדקי את השם ואת הקישורים. לקבוצת וואטסאפ יש להזין קישור הזמנה תקין, בשדה הקישור בלבד.";
   }
@@ -46,7 +43,7 @@ export async function saveResource(form: FormData) {
   }
   const profileId = form.get("onProfile") === "on" && kind === "whatsapp" ? actor.profileId : null;
   const upload = form.get("imageFile");
-  let imageUrl = image?.href ?? null;
+  let imageUrl = existing?.image_url ?? null;
   if (upload instanceof File && upload.size) {
     if (upload.type !== "image/jpeg" || upload.size > 750_000) return "לא הצלחנו לקרוא את התמונה.";
     const bytes = new Uint8Array(await upload.arrayBuffer());

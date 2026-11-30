@@ -49,7 +49,6 @@ export default async function ResourcesDashboard() {
       <label>תיאור <textarea className="textarea" name="description" maxLength={2500} defaultValue={resource?.description} /></label>
       <label>{kind === "whatsapp" ? "קישור הזמנה לוואטסאפ" : "קישור למשאב"} <input className="input" name="destination" type="url" required dir="ltr" defaultValue={resource?.destination} /></label>
       {kind !== "whatsapp" && <label>העלאת תמונה (רשות) <input name="imageFile" type="file" accept="image/*" /></label>}
-      <label>או כתובת תמונה (רשות) <input className="input" name="image" type="url" dir="ltr" defaultValue={resource?.image_url || ""} /></label>
       {kind === "whatsapp" && <>
         <ResourceNetworkField current={resource?.network || ""} networks={networks} />
         {mine && actor?.profileId && <label><input type="checkbox" name="onProfile" defaultChecked={Boolean(resource?.profile_id)} /> זו קבוצה שלי. הציגי אותה בכרטיס המדריכה שלי</label>}
