@@ -2,9 +2,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import EducatorDashboardNav from "@/components/EducatorDashboardNav";
 import ResourceNetworkField from "@/components/ResourceNetworkField";
+import ResourceStatusActions from "@/components/ResourceStatusActions";
 import CommunityResourceForm from "@/components/CommunityResourceForm";
 import { resourceActor, resourceDb } from "@/lib/community-resources";
-import { approveResourceNote, restoreResourceVersion, reviewResource } from "./actions";
+import { approveResourceNote, restoreResourceVersion } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "קבוצות ומשאבים", robots: { index: false, follow: false } };
@@ -12,7 +13,7 @@ export const metadata = { title: "קבוצות ומשאבים", robots: { index:
 type Resource = {
   id: string; kind: string; title: string; description: string; image_url: string | null;
   destination: string; network: string | null; network_position: number | null; display_profile_ids: string[]; editor_ids: string[];
-  community: boolean; version: number; owner_id: string | null; pending: boolean; hidden: boolean;
+  community: boolean; version: number; created_by: string | null; deleted_at: string | null; pending: boolean; hidden: boolean;
 };
 
 export default async function ResourcesDashboard() {
@@ -30,11 +31,11 @@ export default async function ResourcesDashboard() {
   if (resources.error || educators.error || notes.error || profiles.error) throw new Error("Resources workspace unavailable");
   const recommendation = notes.data.find((note) => note.key === "second-hand");
   const networks = [...new Map(resources.data
-    .filter((row) => row.kind === "whatsapp" && row.network && (!row.hidden || actor.manager || row.editor_ids.includes(actor.id)))
+    .filter((row) => !row.deleted_at && row.kind === "whatsapp" && row.network && (!row.hidden || actor.manager || row.editor_ids.includes(actor.id)))
     .map((row) => [row.network!.toLowerCase(), row.network!] as const)).values()]
     .sort((a, b) => a.localeCompare(b, "he"));
   const rows = resources.data.filter((row) =>
-    actor.manager || row.editor_ids.includes(actor.id) || row.community,
+    !row.deleted_at && (actor.manager || row.editor_ids.includes(actor.id) || row.community || row.created_by === actor.id),
   ).sort((a, b) => Number(b.pending) - Number(a.pending) || a.title.localeCompare(b.title, "he"));
 
   const { manager, id: actorId } = actor;
@@ -113,17 +114,21 @@ export default async function ResourcesDashboard() {
     <h2>{actor.manager ? "משאבים לבדיקה ולעריכה" : "משאבים שאפשר לערוך"}</h2>
     {rows.map((row) => <section className="section" key={row.id}>
       <details>
-        <summary>{row.title}{row.hidden ? " (מוסתר)" : row.pending ? " (ממתין לבדיקה)" : ""}</summary>
+        <summary>{row.title}{row.hidden ? " (מושהה)" : row.pending ? " (ממתין לבדיקה)" : ""}</summary>
         <p>{row.kind === "whatsapp" ? "קבוצת וואטסאפ" : row.community ? "יד 2 · תרומה לקהילה" : "יד 2"}</p>
-        {resourceForm(row.kind, row)}
+        {(actor.manager || row.editor_ids.includes(actor.id) || row.community) && resourceForm(row.kind, row)}
       </details>
-      {actor.manager && <form action={reviewResource} className="toolbar">
-        <input type="hidden" name="id" value={row.id} />
-        <input type="hidden" name="version" value={row.version} />
-        {row.pending && <button className="btn" name="action" value="approve">אישור</button>}
-        <button className="btn" name="action" value={row.hidden ? "show" : "hide"}>{row.hidden ? "הצגה באתר" : "הסתרה"}</button>
-      </form>}
+      <ResourceStatusActions title={row.title} id={row.id} version={row.version}
+        manager={actor.manager} pending={row.pending} paused={row.hidden}
+        canDelete={actor.manager || row.created_by === actor.id || row.editor_ids.includes(actor.id)} />
     </section>)}
+    {actor.manager && resources.data.some((row) => row.deleted_at) && <details className="section">
+      <summary>משאבים שנמחקו</summary>
+      {resources.data.filter((row) => row.deleted_at).map((row) => <div key={row.id}>
+        <p>{row.title}</p>
+        <ResourceStatusActions title={row.title} id={row.id} version={row.version} deleted />
+      </div>)}
+    </details>}
     {history?.data?.length ? <details className="section">
       <summary>גרסאות קודמות</summary>
       {history.data.map((entry) => <details key={entry.id} className="section">

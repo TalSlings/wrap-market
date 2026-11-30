@@ -7,7 +7,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (!resourceId.test(id)) return new NextResponse(null, { status: 404 });
   const db = resourceDb();
   const { data } = await db.from("community_resources").select("kind,destination,display_profile_ids")
-    .eq("id", id).eq("hidden", false).maybeSingle();
+    .eq("id", id).eq("hidden", false).is("deleted_at", null).maybeSingle();
   if (!data) return new NextResponse(null, { status: 404 });
   const headers = { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" };
   const { data: { user } } = await (await createClient()).auth.getUser();

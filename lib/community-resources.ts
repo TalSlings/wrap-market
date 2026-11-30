@@ -42,7 +42,7 @@ export function stableResources<T>(items: T[], key: (item: T) => string) {
 }
 
 export async function publicResources(kind: ResourceKind, profileId?: string) {
-  let query = resourceDb().from("community_resources").select(publicFields).eq("kind", kind).eq("hidden", false);
+  let query = resourceDb().from("community_resources").select(publicFields).eq("kind", kind).eq("hidden", false).is("deleted_at", null);
   if (profileId) query = query.contains("display_profile_ids", [profileId]);
   const { data, error } = await query;
   if (error) throw new Error("Resources unavailable");
