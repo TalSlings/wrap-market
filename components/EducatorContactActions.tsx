@@ -4,8 +4,8 @@ import { useState } from "react";
 
 type Contact = { phone: string | null; whatsapp: string | null };
 
-export default function EducatorContactActions({ educatorId, educatorName, email, compact = false }: {
-  educatorId: string; educatorName: string; email: string | null; compact?: boolean;
+export default function EducatorContactActions({ educatorId, educatorName, email, compact = false, highlightWhatsApp = true }: {
+  educatorId: string; educatorName: string; email: string | null; compact?: boolean; highlightWhatsApp?: boolean;
 }) {
   const [contact, setContact] = useState<Contact | null>(null);
   const [loading, setLoading] = useState(false);
@@ -33,7 +33,7 @@ export default function EducatorContactActions({ educatorId, educatorName, email
   }
 
   return <div className={`educator-contact-actions${compact ? " compact" : ""}`}>
-    <button type="button" className="btn primary" onClick={openWhatsApp} disabled={loading}>
+    <button type="button" className={highlightWhatsApp ? "btn primary" : "btn"} onClick={openWhatsApp} disabled={loading}>
       {loading ? "טוענת…" : "מעבר לוואטסאפ"}
     </button>
     {!contact?.phone ? (
