@@ -83,8 +83,8 @@ export default async function EducatorProfilePage({ params }: { params: Promise<
   return <main className="page educator-profile">
     {(hasDetails || experiences) && <nav className="educator-profile-nav" aria-label="ניווט בכרטיס המדריכה">
       <a href="#overview">היכרות</a>
-      {hasDetails && <a href="#details">פרטים נוספים</a>}
       {experiences && <a href="#experiences">חוויות מהדרכות</a>}
+      {hasDetails && <a href="#details">פרטים נוספים</a>}
     </nav>}
     <EducatorBackLink className="educator-back-top" />
 
@@ -118,21 +118,13 @@ export default async function EducatorProfilePage({ params }: { params: Promise<
       </section>}
     </div>
 
+    {experiences && <section id="experiences" tabIndex={-1} className="educator-profile-section" aria-labelledby="educator-experiences">
+      <h2 id="educator-experiences">חוויות מהדרכות</h2>
+      {experiences.map(({ id, body }) => <blockquote className="educator-experience-text" key={id}>{body}</blockquote>)}
+      <EducatorExperienceForm educatorId={id} signedIn={signedIn} />
+    </section>}
     {hasDetails && <section id="details" tabIndex={-1} aria-labelledby="educator-details-heading">
       <h2 id="educator-details-heading">פרטים נוספים</h2>
-      {hasPractical && <section className="educator-profile-section educator-practical">
-        <div className="educator-section-heading"><div><p>לפני שפונות</p><h3>מידע שימושי</h3></div></div>
-        <div className="educator-practical-grid">
-          {fullAreas && <div><h4>אזורי שירות</h4><p>{fullAreas}</p></div>}
-          {hasMeaningfulText(educator.reception_place) && <div><h4>איפה אפשר להגיע אליי?</h4><p>{educator.reception_place}</p></div>}
-          {hasMeaningfulText(educator.reception_notes) && <div><h4>פרטים נוספים על מקום הקבלה</h4><p>{educator.reception_notes}</p></div>}
-          {hasMeaningfulText(educator.region_notes) && <div><h4>פרטים נוספים על אזורי השירות</h4><p>{educator.region_notes}</p></div>}
-          {educator.online_status === "yes" && <div><h4>פגישה אונליין</h4><p>מקבלת אונליין</p></div>}
-          {educator.online_status === "special" && <div><h4>פגישה אונליין</h4><p>מקבלת אונליין במקרים מיוחדים</p></div>}
-          {hasMeaningfulText(educator.online_notes) && <div><h4>עוד על פגישה אונליין</h4><p>{educator.online_notes}</p></div>}
-          {hasMeaningfulText(educator.availability_notes) && <div><h4>זמינות</h4><p>{educator.availability_notes}</p></div>}
-        </div>
-      </section>}
       {hasProfessional && <section className="educator-profile-section educator-professional-section">
         <div className="educator-section-heading">
           <svg className="educator-section-icon" aria-hidden="true" viewBox="0 0 24 24">
@@ -155,13 +147,21 @@ export default async function EducatorProfilePage({ params }: { params: Promise<
           </a>)}
         </div>
       </section>}
+      {hasPractical && <section className="educator-profile-section educator-practical">
+        <div className="educator-section-heading"><div><p>לפני שפונות</p><h3>מידע שימושי</h3></div></div>
+        <div className="educator-practical-grid">
+          {fullAreas && <div><h4>אזורי שירות</h4><p>{fullAreas}</p></div>}
+          {hasMeaningfulText(educator.reception_place) && <div><h4>איפה אפשר להגיע אליי?</h4><p>{educator.reception_place}</p></div>}
+          {hasMeaningfulText(educator.reception_notes) && <div><h4>פרטים נוספים על מקום הקבלה</h4><p>{educator.reception_notes}</p></div>}
+          {hasMeaningfulText(educator.region_notes) && <div><h4>פרטים נוספים על אזורי השירות</h4><p>{educator.region_notes}</p></div>}
+          {educator.online_status === "yes" && <div><h4>פגישה אונליין</h4><p>מקבלת אונליין</p></div>}
+          {educator.online_status === "special" && <div><h4>פגישה אונליין</h4><p>מקבלת אונליין במקרים מיוחדים</p></div>}
+          {hasMeaningfulText(educator.online_notes) && <div><h4>עוד על פגישה אונליין</h4><p>{educator.online_notes}</p></div>}
+          {hasMeaningfulText(educator.availability_notes) && <div><h4>זמינות</h4><p>{educator.availability_notes}</p></div>}
+        </div>
+      </section>}
     </section>}
 
-    {experiences && <section id="experiences" tabIndex={-1} className="educator-profile-section" aria-labelledby="educator-experiences">
-      <h2 id="educator-experiences">חוויות מהדרכות</h2>
-      {experiences.map(({ id, body }) => <blockquote className="educator-experience-text" key={id}>{body}</blockquote>)}
-      <EducatorExperienceForm educatorId={id} signedIn={signedIn} />
-    </section>}
     <section className="educator-bottom-contact">
       <h2>רוצה לדבר עם {educator.full_name}?</h2>
       <EducatorContactActions educatorId={educator.id} educatorName={educator.full_name} email={email} />
