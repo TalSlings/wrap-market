@@ -23,7 +23,8 @@ export default function EducatorPrimaryContactEditor({ channel, tiktok }: { chan
     }
   }}>
     <h3>כפתור פנייה ראשי</h3>
-    <p>הכפתור יישאר זמין בזמן גלילה בכרטיס. לבחירת אתר או רשת חברתית, שמרי קודם את הקישור בפרטי הכרטיס.</p>
+    <p>זה הכפתור הכי חשוב בכרטיס שלך. הוא נשאר זמין בזמן הגלילה ומוביל אנשים שכבר מתעניינים בהדרכה איתך לצעד הבא. לאן תרצי שהכפתור יוביל אותם? לאתר שלך, לאינסטגרם או ישר לוואטסאפ? רק את יודעת מה נכון לך.</p>
+    <p className="muted">כדי לבחור אתר או רשת חברתית, שמרי קודם את הקישור בפרטי הכרטיס. קישור לטיקטוק אפשר לשמור כאן.</p>
     <label htmlFor="educator-primary-contact">לאן הכפתור יוביל?</label>
     <select id="educator-primary-contact" name="channel" defaultValue={isContactChannel(channel) ? channel : "whatsapp"} disabled={busy}>
       {Object.entries(contactOptions).map(([value, option]) => <option key={value} value={value}>{option.label}</option>)}

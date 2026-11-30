@@ -1,5 +1,7 @@
 "use client";
 
+import { saveEducatorAvailability } from "@/app/admin/educator-contact/availability";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
@@ -87,9 +89,9 @@ function OptionalFields({ collapsed, children }: { collapsed: boolean; children:
 }
 
 export function EducatorProfileEditor({ initialProfile, regions, subregions, mode="own",
-  educatorId=null, onSaved }: {
+  educatorId=null, onSaved, quickTools }: {
   initialProfile?:any; regions:Region[]; subregions:Subregion[];
-  mode?:"own"|"manager"; educatorId?:string|null; onSaved?:()=>void;
+  mode?:"own"|"manager"; educatorId?:string|null; onSaved?:()=>void; quickTools?:ReactNode;
 }) {
   const s=useMemo(()=>createClient(),[]);
   const [profile,setProfile]=useState({...EMPTY_PROFILE,...(initialProfile || {})});
@@ -99,6 +101,29 @@ export function EducatorProfileEditor({ initialProfile, regions, subregions, mod
   const approved=initialProfile?.review_status==="approved";
   const isNewApplication=mode==="own" && !initialProfile;
   const change=(name:string,value:string)=>setProfile((current:any)=>({...current,[name]:value}));
+
+  const quickAvailability = mode === "own" && approved && isEducatorVisible(initialProfile);
+  const [availabilityMessage, setAvailabilityMessage] = useState("");
+
+  async function toggleAvailability() {
+    if (busy) return;
+    const next = profile.status === "paused" ? "active" : "paused";
+    setBusy(true);
+    setAvailabilityMessage("");
+    try {
+      if (await saveEducatorAvailability(next)) {
+        change("status", next);
+        setAvailabilityMessage("הזמינות עודכנה בכרטיס.");
+        onSaved?.();
+      } else {
+        setAvailabilityMessage("לא הצלחנו לעדכן את הזמינות. כדאי לרענן ולנסות שוב.");
+      }
+    } catch {
+      setAvailabilityMessage("לא הצלחנו לעדכן את הזמינות. אפשר לנסות שוב.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function save(submit=false) {
     if (busy) return;
@@ -121,7 +146,17 @@ export function EducatorProfileEditor({ initialProfile, regions, subregions, mod
     if (submit || isNewApplication) location.href="/admin?tab=my-card";
   }
 
-  return <form className="educator-editor" onSubmit={(e)=>{e.preventDefault();void save(false);}}>
+  return <>
+    {quickAvailability && <section className="educator-editor-section educator-onboarding-note">
+      <h3>זמינות להדרכות</h3>
+      <p><strong>{profile.status === "paused" ? "לא מקבלת קהל כרגע" : "מקבלת קהל"}</strong></p>
+      <button type="button" className="btn primary" disabled={busy} onClick={toggleAvailability}>
+        {profile.status === "paused" ? "חזרתי לקבל קהל" : "אני לא מקבלת קהל כרגע"}
+      </button>
+      {availabilityMessage && <p role="status">{availabilityMessage}</p>}
+    </section>}
+    {quickTools}
+    <form className="educator-editor" onSubmit={(e)=>{e.preventDefault();void save(false);}}>
     {isNewApplication && <section className="educator-editor-section">
       <Field label="שם מלא" name="full_name" value={profile.full_name || ""} onChange={change} />
     </section>}
@@ -161,7 +196,7 @@ export function EducatorProfileEditor({ initialProfile, regions, subregions, mod
       <Field label="הערות על אזורי השירות" name="region_notes" value={profile.region_notes || ""} onChange={change} textarea />
       <Field label="הערות זמינות" name="availability_notes" value={profile.availability_notes || ""} onChange={change} textarea />
       <Field label="הערות על אונליין" name="online_notes" value={profile.online_notes || ""} onChange={change} textarea />
-      {(approved || mode==="manager") && <label className="educator-editor-field"><span>מצב הכרטיס</span>
+      {((approved && !quickAvailability) || mode==="manager") && <label className="educator-editor-field"><span>מצב הכרטיס</span>
         <select value={profile.status || "active"} onChange={(e)=>change("status",e.target.value)}>
           <option value="active">מקבלת קהל</option><option value="paused">לא מקבלת קהל כרגע</option>
           {mode==="manager" && <option value="hidden">מוסתר</option>}
@@ -189,7 +224,8 @@ export function EducatorProfileEditor({ initialProfile, regions, subregions, mod
       {!approved && mode==="own" && <button className={isNewApplication ? "btn primary" : "btn"} type="button" disabled={busy}
         onClick={()=>void save(true)}>שמירה ושליחה לבדיקה</button>}
     </div>
-  </form>;
+    </form>
+  </>;
 }
 
 export function EducatorClaimBox() {
@@ -309,16 +345,17 @@ export default function EducatorWorkspace({ profile:initialProfile, managerProfi
   return <div className="educator-workspace">
     {view==="own" && (initialProfile ? <section className="dashboard-panel">
       <div className="dashboard-panel-body">
-        <p className="muted">מצב הכרטיס: {reviewLabel(initialProfile.review_status)}</p>
-        {initialProfile.review_note && <div className="educator-review-note"><strong>הערה מהמנהלת</strong><p>{initialProfile.review_note}</p></div>}
-        {suggestions.length>0 && <aside className="educator-onboarding-note" aria-label="אפשר להשלים בהמשך">
-          <p><strong>אפשר להשלים בהמשך:</strong> {suggestions.join(" · ")}</p>
-        </aside>}
-        {experiencesEnabled && isEducatorVisible(initialProfile) && <ExperienceInvitation educatorId={initialProfile.id} />}
-        <EducatorPhotoEditor key={initialProfile.id} initialPhoto={initialProfile.photo_url} />
-        <EducatorProfileEditor initialProfile={initialProfile} regions={regions} subregions={subregions}
-          onSaved={()=>router.refresh()} />
-        <EducatorPrimaryContactEditor key={initialProfile.id} channel={initialProfile.primary_contact} tiktok={initialProfile.tiktok_url} />
+        <EducatorProfileEditor key={initialProfile.id} initialProfile={initialProfile} regions={regions} subregions={subregions}
+          onSaved={()=>router.refresh()} quickTools={<>
+            <EducatorPrimaryContactEditor channel={initialProfile.primary_contact} tiktok={initialProfile.tiktok_url} />
+            <p className="muted">מצב הכרטיס: {reviewLabel(initialProfile.review_status)}</p>
+            {initialProfile.review_note && <div className="educator-review-note"><strong>הערה מהמנהלת</strong><p>{initialProfile.review_note}</p></div>}
+            {suggestions.length>0 && <aside className="educator-onboarding-note" aria-label="אפשר להשלים בהמשך">
+              <p><strong>אפשר להשלים בהמשך:</strong> {suggestions.join(" · ")}</p>
+            </aside>}
+            {experiencesEnabled && isEducatorVisible(initialProfile) && <ExperienceInvitation educatorId={initialProfile.id} />}
+            <EducatorPhotoEditor initialPhoto={initialProfile.photo_url} />
+          </>} />
         {isEducatorVisible(initialProfile) && <p><Link className="btn" href={`/educators/${initialProfile.id}`}>צפייה בכרטיס הציבורי</Link></p>}
       </div>
     </section> : <section className="dashboard-panel dashboard-panel-empty">
