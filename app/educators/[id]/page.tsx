@@ -1,3 +1,5 @@
+import CommunityResourceList from "@/components/CommunityResourceList";
+import { publicResources, resourceActor } from "@/lib/community-resources";
 import EducatorFloatingContact from "@/components/EducatorFloatingContact";
 import { primaryEducatorContact } from "@/lib/educator-primary-contact";
 import EducatorExperienceForm from "@/components/EducatorExperienceForm";
@@ -62,6 +64,8 @@ export default async function EducatorProfilePage({ params }: { params: Promise<
   const educator = educators.find((e) => e.id === id);
   if (!educator) notFound();
   const [experiences, primaryContact] = await Promise.all([publishedExperiences(id), primaryEducatorContact(id)]);
+  const groups = await publicResources("whatsapp", id).catch(() => []);
+  const showGroups = groups.length > 0 && (process.env.PUBLIC_EDUCATOR_GROUPS === "true" || Boolean(await resourceActor()));
   const signedIn = experiences ? Boolean((await (await createClient()).auth.getUser()).data.user) : false;
   const photo = safeWebUrl(educator.photo_url);
   const email = emailLink(educator.contact_email);
@@ -167,6 +171,10 @@ export default async function EducatorProfilePage({ params }: { params: Promise<
       <h2 id="educator-experiences">חוויות מהדרכות</h2>
       {experiences.map(({ id, body }) => <blockquote className="educator-experience-text" key={id}>{body}</blockquote>)}
       <EducatorExperienceForm educatorId={id} signedIn={signedIn} />
+    </section>}
+    {showGroups && <section className="educator-profile-section">
+      <h2>קבוצות וואטסאפ</h2>
+      <CommunityResourceList items={groups} fromProfile={id} />
     </section>}
     <EducatorBackLink className="educator-back-bottom" />
     <EducatorFloatingContact {...primaryContact} />

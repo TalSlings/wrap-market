@@ -55,7 +55,7 @@ export async function getDirectoryData() {
     subregions:(subregionsResult.data || []) as Subregion[] };
 }
 
-function stableScore(id:string) {
+export function stableScore(id:string) {
   let hash=2166136261;
   for (const char of id) { hash ^= char.charCodeAt(0); hash=Math.imul(hash,16777619); }
   return hash>>>0;

@@ -88,6 +88,8 @@ export default async function AdminPage({
 
   return <main className="page">
     <h1>לוח בקרה</h1>
+    {(isManager || profile?.review_status === "approved") &&
+      <div className="toolbar"><Link className="btn" href="/admin/resources">קבוצות ומשאבים</Link></div>}
     {(user.id === feedback?.primaryId || user.id === feedback?.alternate?.id) &&
       <p><Link href="/admin/educator-feedback">פניות וחוויות מהדרכות</Link></p>}
     {isManager ? <AdminClient userId={user.id} listings={listings} manufacturers={manufacturers}

@@ -1014,3 +1014,27 @@ button{cursor:pointer}
 .educator-profile #educator-contact {
   scroll-margin-top: calc(var(--educator-header-height) + 76px);
 }
+
+.community-resource-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  scroll-margin-top: 85px;
+}
+.community-resource-card img {
+  flex: none;
+  border-radius: var(--radius);
+  object-fit: cover;
+}
+.community-resource-card > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.community-resource-card :is(h2, h3) {
+  margin-block: 0 4px;
+  font-size: 1.15rem;
+}
+.community-resource-card p,
+.community-resource-text {
+  white-space: pre-wrap;
+}
