@@ -1,5 +1,7 @@
 "use client";
 
+import { saveEducatorTikTok } from "@/app/admin/educator-contact/actions";
+import { contactWebUrl } from "@/lib/educator-contact-options";
 import { saveEducatorAvailability } from "@/app/admin/educator-contact/availability";
 
 import Link from "next/link";
@@ -95,6 +97,7 @@ export function EducatorProfileEditor({ initialProfile, regions, subregions, mod
 }) {
   const s=useMemo(()=>createClient(),[]);
   const [profile,setProfile]=useState({...EMPTY_PROFILE,...(initialProfile || {})});
+  const [savedTikTok, setSavedTikTok] = useState<string>(initialProfile?.tiktok_url || "");
   const [regionIds,setRegionIds]=useState<string[]>(initialProfile?.region_ids || []);
   const [subregionIds,setSubregionIds]=useState<string[]>(initialProfile?.subregion_ids || []);
   const [busy,setBusy]=useState(false); const [message,setMessage]=useState("");
@@ -128,6 +131,11 @@ export function EducatorProfileEditor({ initialProfile, regions, subregions, mod
   async function save(submit=false) {
     if (busy) return;
     if (!profile.full_name?.trim()) { setMessage("צריך למלא שם"); return; }
+    const tiktok = String(profile.tiktok_url || "").trim();
+    if (mode === "own" && tiktok && !contactWebUrl(tiktok)) {
+      setMessage("יש להזין קישור מלא לטיקטוק.");
+      return;
+    }
     setBusy(true); setMessage("");
     const rpc=mode==="manager" ? "admin_save_educator_profile" : "save_my_educator_profile";
     const payload=Object.fromEntries(Object.keys(EMPTY_PROFILE).map((key)=>[key,profile[key]]));
@@ -135,6 +143,15 @@ export function EducatorProfileEditor({ initialProfile, regions, subregions, mod
     const params=mode==="manager" ? {p_educator_id:educatorId,...fields} : fields;
     const {error}=await s.rpc(rpc,params);
     if (error) { setMessage(error.message); setBusy(false); return; }
+    if (mode === "own" && tiktok !== savedTikTok) {
+      const saved = await saveEducatorTikTok(tiktok).catch(() => false);
+      if (!saved) {
+        setMessage("פרטי הכרטיס נשמרו, אבל קישור הטיקטוק לא נשמר. אפשר לנסות לשמור שוב.");
+        setBusy(false);
+        return;
+      }
+      setSavedTikTok(tiktok);
+    }
     if (submit && mode==="own") {
       const {error:submitError}=await s.rpc("submit_my_educator_profile");
       if (submitError) { setMessage(submitError.message); setBusy(false); return; }
@@ -212,6 +229,7 @@ export function EducatorProfileEditor({ initialProfile, regions, subregions, mod
       <Field label="אתר" name="website_url" value={profile.website_url || ""} onChange={change} />
       <Field label="Instagram" name="instagram_url" value={profile.instagram_url || ""} onChange={change} />
       <Field label="Facebook" name="facebook_url" value={profile.facebook_url || ""} onChange={change} />
+      {mode === "own" && <Field label="TikTok" name="tiktok_url" value={profile.tiktok_url || ""} onChange={change} />}
       <Field label="קישור נוסף" name="other_social_url" value={profile.other_social_url || ""} onChange={change} />
     </section>
     </OptionalFields>
@@ -347,7 +365,7 @@ export default function EducatorWorkspace({ profile:initialProfile, managerProfi
       <div className="dashboard-panel-body">
         <EducatorProfileEditor key={initialProfile.id} initialProfile={initialProfile} regions={regions} subregions={subregions}
           onSaved={()=>router.refresh()} quickTools={<>
-            <EducatorPrimaryContactEditor channel={initialProfile.primary_contact} tiktok={initialProfile.tiktok_url} />
+            <EducatorPrimaryContactEditor channel={initialProfile.primary_contact} />
             <p className="muted">מצב הכרטיס: {reviewLabel(initialProfile.review_status)}</p>
             {initialProfile.review_note && <div className="educator-review-note"><strong>הערה מהמנהלת</strong><p>{initialProfile.review_note}</p></div>}
             {suggestions.length>0 && <aside className="educator-onboarding-note" aria-label="אפשר להשלים בהמשך">
