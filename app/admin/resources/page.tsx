@@ -73,7 +73,7 @@ export default async function ResourcesDashboard() {
     <EducatorDashboardNav current="/admin/resources" />
     <h1>קבוצות ומשאבים</h1>
     <p>זה מרחב משותף למדריכות קשרים. כאן אתן מוסיפות קבוצות ומשאבים, מעדכנות קישורים ותורמות ידע לכל קהילת הנשיאה.</p>
-    <p><Link href="/whatsapp-groups">קבוצות וואטסאפ באתר</Link> · <Link href="/second-hand">איפה לקנות יד 2 באתר</Link></p>
+    <p><Link href="/whatsapp">קבוצות וואטסאפ באתר</Link> · <Link href="/second-hand">איפה לקנות יד 2 באתר</Link></p>
     {recommendation && <section className="section">
       <h2>המלצות כלליות ליד 2</h2>
       <p>יש לך הרשאה לערוך את ההמלצות כפי שהן מופיעות לכל המשתמשים באתר. זה תוכן משותף, אז כדאי לערוך בחוכמה ובשיקול דעת.</p>
