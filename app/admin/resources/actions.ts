@@ -32,7 +32,7 @@ export async function saveResource(form: FormData) {
 
   const existing = id && resourceId.test(id)
     ? (await db.from("community_resources").select("*").eq("id", id).maybeSingle()).data : null;
-  if (id && (!existing || existing.kind !== kind)) return "המשאב אינו זמין.";
+  if (id && (!existing || existing.deleted_at || existing.kind !== kind)) return "המשאב אינו זמין.";
   const manages = !existing || actor.manager || existing.editor_ids.includes(actor.id);
   if (existing && !manages && !existing.community) return "אין לך הרשאת עריכה למשאב הזה.";
 
@@ -83,21 +83,40 @@ export async function saveResource(form: FormData) {
       .eq("id", id).eq("version", version).select("id").maybeSingle();
     if (error || !data) return "השמירה לא הצליחה. אם מישהי ערכה את המשאב בינתיים, רענני את העמוד.";
   } else {
-    const { error } = await db.from("community_resources").insert({ ...fields, kind, owner_id: actor.id });
+    const { error } = await db.from("community_resources").insert({ ...fields, kind, owner_id: actor.id, created_by: actor.id });
     if (error) return "לא הצלחנו להוסיף את המשאב.";
   }
   refreshResources();
   return null;
 }
 
-export async function reviewResource(form: FormData) {
+export async function changeResourceStatus(form: FormData) {
   const actor = await resourceActor();
   const id = String(form.get("id") || "");
   const action = form.get("action");
-  if (!actor?.manager || !resourceId.test(id) || !["approve", "hide", "show"].includes(String(action))) return;
-  const patch = action === "approve" ? { pending: false } : { hidden: action === "hide" };
-  await resourceDb().from("community_resources").update(patch).eq("id", id).eq("version", Number(form.get("version")));
+  const version = Number(form.get("version"));
+  if (!actor || !resourceId.test(id) || !Number.isSafeInteger(version) || version < 1 ||
+    !["approve", "pause", "show", "delete", "restore"].includes(String(action))) {
+    return "אין הרשאה לבצע את הפעולה.";
+  }
+
+  const db = resourceDb();
+  const { data: row } = await db.from("community_resources")
+    .select("created_by,editor_ids,deleted_at").eq("id", id).maybeSingle();
+  if (!row || Boolean(row.deleted_at) !== (action === "restore")) return "המשאב אינו זמין לפעולה הזו.";
+  const canDelete = row.created_by === actor.id || row.editor_ids.includes(actor.id);
+  if (!actor.manager && (action !== "delete" || !canDelete)) return "אין הרשאה לבצע את הפעולה.";
+
+  const patch = action === "approve" ? { pending: false }
+    : action === "delete" ? { deleted_at: new Date().toISOString() }
+    : action === "restore" ? { deleted_at: null, hidden: true }
+    : { hidden: action === "pause" };
+  const { data, error } = await db.from("community_resources").update({
+    ...patch, version: version + 1, editor_id: actor.id, updated_at: new Date().toISOString(),
+  }).eq("id", id).eq("version", version).select("id").maybeSingle();
+  if (error || !data) return "הפעולה לא נשמרה. רענני את העמוד ונסי שוב.";
   refreshResources();
+  return null;
 }
 
 export async function saveResourceNote(form: FormData) {
@@ -133,7 +152,7 @@ export async function restoreResourceVersion(form: FormData) {
   const prior = entry.snapshot;
 
   if (entry.source === "community_resources" && resourceId.test(prior.id)) {
-    const { data: row } = await db.from("community_resources").select("version").eq("id", prior.id).maybeSingle();
+    const { data: row } = await db.from("community_resources").select("version").eq("id", prior.id).is("deleted_at", null).maybeSingle();
     if (!row) return;
     const { error } = await db.from("community_resources").update({
       title: prior.title, description: prior.description, destination: prior.destination,
