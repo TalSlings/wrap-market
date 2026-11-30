@@ -1,4 +1,5 @@
 import Link from "next/link";
+import InstructorAccessForm from "@/components/InstructorAccessForm";
 import EducatorDashboardNav from "@/components/EducatorDashboardNav";
 import { feedbackConfig, publishedExperiences } from "@/lib/educator-feedback";
 import { redirect } from "next/navigation";
@@ -93,6 +94,7 @@ export default async function AdminPage({
     {canManageResources && <EducatorDashboardNav current="/admin" />}
     {(user.id === feedback?.primaryId || user.id === feedback?.alternate?.id) &&
       <p><Link href="/admin/educator-feedback">פניות וחוויות מהדרכות</Link></p>}
+    {isManager && <InstructorAccessForm />}
     {isManager ? <AdminClient userId={user.id} listings={listings} manufacturers={manufacturers}
       materials={materials} colors={colors} regions={marketRegions} subregions={marketSubregions}
       notes={notes} sellers={sellers} allowIncomplete={allowIncomplete} initialTab={initialTab}

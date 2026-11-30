@@ -21,7 +21,7 @@ export default async function ResourcesDashboard() {
   const db = resourceDb();
   const [resources, educators, notes, history] = await Promise.all([
     db.from("community_resources").select("*").returns<Resource[]>(),
-    db.from("educator_profiles").select("owner_id,full_name").eq("review_status", "approved").not("owner_id", "is", null).order("full_name"),
+    db.rpc("resource_educator_accounts").order("full_name"),
     db.from("community_resource_notes").select("*"),
     actor.manager ? db.from("community_resource_history").select("id,snapshot,created_at")
       .order("id", { ascending: false }).limit(30) : null,
@@ -37,10 +37,13 @@ export default async function ResourcesDashboard() {
   ).sort((a, b) => Number(b.pending) - Number(a.pending) || a.title.localeCompare(b.title, "he"));
 
   const { manager, id: actorId } = actor;
+  const accounts = educators.data as { owner_id: string; full_name: string }[];
 
   function resourceForm(kind: string, resource?: Resource) {
     const manages = !resource || manager || resource.owner_id === actorId;
     const mine = !resource || resource.owner_id === actorId;
+    const currentOwner = resource ? resource.owner_id || "" : actorId;
+    const ownerListed = accounts.some((account) => account.owner_id === currentOwner);
     return <CommunityResourceForm key={resource?.version} cropImage={kind === "whatsapp"}>
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="id" value={resource?.id || ""} />
@@ -56,12 +59,19 @@ export default async function ResourcesDashboard() {
             defaultValue={resource?.network_position ?? ""} />
         </label>
         <p className="muted">1 מופיע ראשון, 2 אחריו וכן הלאה. קבוצות בלי מספר יופיעו אחריהן. אפשר להשאיר את השדה ריק לקבוצה עצמאית.</p>
-        {mine && actor?.profileId && <label><input type="checkbox" name="onProfile" defaultChecked={Boolean(resource?.profile_id)} /> זו קבוצה שלי. הציגי אותה בכרטיס המדריכה שלי</label>}
+        {mine && actor?.profileId && <label><input type="checkbox" name="onProfile" defaultChecked={Boolean(resource?.profile_id)} /> הציגי את הקבוצה בכרטיס המדריכה שלי</label>}
       </>}
       {manages && kind === "second-hand" && <label><input type="checkbox" name="community" defaultChecked={resource?.community} /> תרומה לקהילה. כל המדריכות יכולות לערוך</label>}
+      {manages && <label>בעלת המשאב
+        <select className="select" name="owner" required defaultValue={ownerListed ? currentOwner : ""}>
+          {!ownerListed && <option value="">בחרי בעלת משאב</option>}
+          {accounts.map((person) => <option key={person.owner_id} value={person.owner_id}>{person.full_name}</option>)}
+        </select>
+      </label>}
+      {manages && <p className="muted">בעלת המשאב יכולה לנהל את הרשאות העריכה ולהציג קבוצת וואטסאפ בכרטיס שלה, אם יש לה כרטיס. העברת בעלות מסירה את הקבוצה מהכרטיס הקודם. עורכות נוספות יכולות לעדכן את פרטי המשאב.</p>}
       {manages && <details>
         <summary>מדריכות נוספות שיכולות לערוך</summary>
-        {educators.data!.filter((person) => person.owner_id !== (resource?.owner_id ?? actor?.id)).map((person) => (
+        {accounts.filter((person) => person.owner_id !== (resource?.owner_id ?? actor?.id)).map((person) => (
           <div key={person.owner_id}><label><input type="checkbox" name="editors" value={person.owner_id}
             defaultChecked={resource?.editor_ids.includes(person.owner_id)} /> {person.full_name}</label></div>
         ))}
@@ -98,7 +108,7 @@ export default async function ResourcesDashboard() {
       <details>
         <summary>{row.title}{row.hidden ? " (מוסתר)" : row.pending ? " (ממתין לבדיקה)" : ""}</summary>
         <p>{row.kind === "whatsapp" ? "קבוצת וואטסאפ" : row.community ? "יד 2 · תרומה לקהילה" : "יד 2"}</p>
-        {row.owner_id && <p>נוסף על ידי {educators.data!.find((person) => person.owner_id === row.owner_id)?.full_name || "צוות האתר"}</p>}
+        {row.owner_id && <p>בעלת המשאב: {accounts.find((person) => person.owner_id === row.owner_id)?.full_name || "צוות האתר"}</p>}
         {resourceForm(row.kind, row)}
       </details>
       {actor.manager && <form action={reviewResource} className="toolbar">

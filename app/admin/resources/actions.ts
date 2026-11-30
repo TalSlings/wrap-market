@@ -36,14 +36,17 @@ export async function saveResource(form: FormData) {
   const manages = !existing || actor.manager || existing.owner_id === actor.id;
   if (existing && !manages && !existing.community && !existing.editor_ids.includes(actor.id)) return "אין לך הרשאת עריכה למשאב הזה.";
 
-  const editorIds = [...new Set(form.getAll("editors").map(String))];
-  if (manages && editorIds.length) {
-    if (editorIds.some((editor) => !resourceId.test(editor))) return "יש לבחור מדריכות מהרשימה.";
-    const { data } = await db.from("educator_profiles").select("owner_id")
-      .eq("review_status", "approved").in("owner_id", editorIds);
-    if (data?.length !== editorIds.length) return "יש לבחור מדריכות מהרשימה.";
+  const ownerId = manages ? String(form.get("owner") || existing?.owner_id || actor.id) : existing?.owner_id || "";
+  const editorIds = [...new Set(form.getAll("editors").map(String))].filter((editor) => editor !== ownerId);
+  if (manages) {
+    const requested = [ownerId, ...editorIds];
+    if (requested.some((account) => !account || !resourceId.test(account))) return "יש לבחור חשבונות מהרשימה.";
+    const { data, error } = await db.rpc("resource_educator_accounts");
+    const eligible = new Set((data ?? []).map((account: { owner_id: string }) => account.owner_id));
+    if (error || requested.some((account) => !eligible.has(account))) return "יש לבחור מדריכות או מנהלות מהרשימה.";
   }
-  const profileId = form.get("onProfile") === "on" && kind === "whatsapp" ? actor.profileId : null;
+  const canPlace = ownerId === actor.id && (!existing || existing.owner_id === actor.id);
+  const profileId = canPlace && form.get("onProfile") === "on" && kind === "whatsapp" ? actor.profileId : null;
   const upload = form.get("imageFile");
   let imageUrl = existing?.image_url ?? null;
   if (upload instanceof File && upload.size) {
@@ -62,9 +65,10 @@ export async function saveResource(form: FormData) {
     network_position: kind === "whatsapp" && network && position ? Number(position) : null,
     editor_id: actor.id, pending: true, updated_at: new Date().toISOString(),
     ...(manages ? {
+      owner_id: ownerId,
       editor_ids: editorIds,
       community: kind === "second-hand" && form.get("community") === "on",
-      ...(existing && existing.owner_id !== actor.id ? {} : { profile_id: profileId }),
+      ...(existing && existing.owner_id === ownerId && !canPlace ? {} : { profile_id: profileId }),
     } : {}),
   };
   if (existing) {
@@ -73,7 +77,7 @@ export async function saveResource(form: FormData) {
       .eq("id", id).eq("version", version).select("id").maybeSingle();
     if (error || !data) return "השמירה לא הצליחה. אם מישהי ערכה את המשאב בינתיים, רענני את העמוד.";
   } else {
-    const { error } = await db.from("community_resources").insert({ ...fields, kind, owner_id: actor.id });
+    const { error } = await db.from("community_resources").insert({ ...fields, kind });
     if (error) return "לא הצלחנו להוסיף את המשאב.";
   }
   refreshResources();
@@ -140,4 +144,19 @@ export async function restoreResourceVersion(form: FormData) {
     if (error) throw new Error("Could not restore note");
   }
   refreshResources();
+}
+
+export async function grantInstructorAccess(form: FormData) {
+  const actor = await resourceActor();
+  if (!actor?.manager) return "אין לך הרשאה לשנות תפקידים.";
+  const account = String(form.get("account") || "").trim();
+  if (account.length > 320 || (!resourceId.test(account) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(account))) {
+    return "יש להזין כתובת מייל או UID של חשבון קיים.";
+  }
+  const { data, error } = await resourceDb().rpc("grant_cardless_instructor", { p_manager: actor.id, p_account: account });
+  if (error) return "לא הצלחנו לעדכן את ההרשאה.";
+  if (!data) return "לא נמצא חשבון מתאים או שההרשאה לא עודכנה.";
+  refreshResources();
+  revalidatePath("/admin");
+  return null;
 }
