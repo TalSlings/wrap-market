@@ -4,7 +4,7 @@ import { createPublicServerClient } from "@/lib/supabase/public-server";
 import { createClient } from "@/lib/supabase/server";
 import { stableScore } from "@/lib/educators";
 
-export const resourcePages = { whatsapp: "/whatsapp-groups", "second-hand": "/second-hand" } as const;
+export const resourcePages = { whatsapp: "/whatsapp", "second-hand": "/second-hand" } as const;
 export type ResourceKind = keyof typeof resourcePages;
 export const resourceId = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const publicFields = "id,kind,title,description,image_url,network,network_position,profile_id";
