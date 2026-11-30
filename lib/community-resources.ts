@@ -24,7 +24,7 @@ export async function resourceActor() {
     client.from("admin_users").select("user_id").eq("user_id", user.id).maybeSingle(),
   ]);
   const manager = Boolean(context.data?.is_manager || legacy.data);
-  if (!manager && workspace.data?.review_status !== "approved") return null;
+  if (!manager && context.data?.is_instructor !== true && workspace.data?.review_status !== "approved") return null;
   return { id: user.id, manager, profileId: workspace.data?.id ?? null };
 }
 
