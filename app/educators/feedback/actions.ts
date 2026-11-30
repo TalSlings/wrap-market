@@ -2,6 +2,8 @@
 
 import { createHmac } from "node:crypto";
 import { headers } from "next/headers";
+import { after } from "next/server";
+import { feedbackMailer } from "@/lib/feedback-mail";
 import { feedbackConfig, TAL_EDUCATOR_ID, UUID } from "@/lib/educator-feedback";
 import { createClient } from "@/lib/supabase/server";
 
@@ -74,11 +76,27 @@ export async function submitPrivateFeedback(id: string, educatorId: string, text
   const recipientId = alternate ? config.alternate!.id : config.primaryId;
   const error = await recordAttempt(config, id, "private", body, false);
   if (error) return { error };
-  const { error: insertError } = await config.db.from("educator_private_feedback").upsert({
+  const { data: inserted, error: insertError } = await config.db.from("educator_private_feedback").upsert({
     id, recipient_id: recipientId, educator_id: educator?.id || null,
     educator_name: educator?.full_name || null, body, phone: number || null,
-  }, { onConflict: "id", ignoreDuplicates: true });
-  return insertError ? { error: unavailable } : { sent: true };
+  }, { onConflict: "id", ignoreDuplicates: true }).select("id").maybeSingle();
+  if (insertError) return { error: unavailable };
+
+  if (inserted) after(async () => {
+    try {
+      const send = feedbackMailer();
+      if (!send) return;
+      const { data, error } = await config.db.auth.admin.getUserById(recipientId);
+      if (error || !data.user?.email || !data.user.email_confirmed_at) {
+        console.error("Educator feedback notification recipient email unavailable");
+        return;
+      }
+      await send(data.user.email);
+    } catch {
+      console.error("Educator feedback email could not be sent");
+    }
+  });
+  return { sent: true };
 }
 
 export async function markExperienceResumed(id: string) {
