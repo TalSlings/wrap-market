@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { feedbackConfig } from "@/lib/educator-feedback";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
@@ -34,7 +36,11 @@ export default async function AdminPage({
   const context=(contextResult.data || {}) as any;
   const profile=(workspaceResult.data || null) as any;
   const isManager=Boolean(context.is_manager || legacyAdminResult.data);
-  if (!isManager && !profile) redirect("/account");
+  const feedback = feedbackConfig();
+  if (!isManager && !profile) {
+    if (user.id === feedback?.primaryId || user.id === feedback?.alternate?.id) redirect("/admin/educator-feedback");
+    redirect("/account");
+  }
 
   const regions=regionsResult.data || [];
   const subregions=subregionsResult.data || [];
@@ -79,6 +85,8 @@ export default async function AdminPage({
 
   return <main className="page">
     <h1>לוח בקרה</h1>
+    {(user.id === feedback?.primaryId || user.id === feedback?.alternate?.id) &&
+      <p><Link href="/admin/educator-feedback">פניות וחוויות מהדרכות</Link></p>}
     {isManager ? <AdminClient userId={user.id} listings={listings} manufacturers={manufacturers}
       materials={materials} colors={colors} regions={marketRegions} subregions={marketSubregions}
       notes={notes} sellers={sellers} allowIncomplete={allowIncomplete} initialTab={initialTab}

@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { feedbackConfig } from "@/lib/educator-feedback";
 import type { Metadata } from "next";
 import EducatorCard from "@/components/EducatorCard";
 import EducatorFilters from "@/components/EducatorFilters";
@@ -60,5 +62,6 @@ export default async function EducatorsPage({ searchParams }: {
     {results.length === 0 && <p className="educator-empty">
       אין כרגע מדריכות באזור הזה. אפשר לנסות אזור סמוך או לחפש ללא סינון.
     </p>}
+    {feedbackConfig() && <p><Link href="/educators/feedback">פנייה פרטית אחרי הדרכה</Link></p>}
   </main>;
 }
