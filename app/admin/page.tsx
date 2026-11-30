@@ -36,8 +36,9 @@ export default async function AdminPage({
   const context=(contextResult.data || {}) as any;
   const profile=(workspaceResult.data || null) as any;
   const isManager=Boolean(context.is_manager || legacyAdminResult.data);
+  const canManageResources = isManager || context.is_instructor === true || profile?.review_status === "approved";
   const feedback = feedbackConfig();
-  if (!isManager && !profile) {
+  if (!canManageResources && !profile) {
     if (user.id === feedback?.primaryId || user.id === feedback?.alternate?.id) redirect("/admin/educator-feedback");
     redirect("/account");
   }
@@ -88,7 +89,7 @@ export default async function AdminPage({
 
   return <main className="page">
     <h1>לוח בקרה</h1>
-    {(isManager || profile?.review_status === "approved") &&
+    {canManageResources &&
       <div className="toolbar"><Link className="btn" href="/admin/resources">קבוצות ומשאבים</Link></div>}
     {(user.id === feedback?.primaryId || user.id === feedback?.alternate?.id) &&
       <p><Link href="/admin/educator-feedback">פניות וחוויות מהדרכות</Link></p>}
