@@ -229,6 +229,10 @@ function profileSuggestions(profile:any) {
   return missing;
 }
 
+function isEducatorVisible(profile:{ published?:boolean; status?:string }) {
+  return Boolean(profile.published && (profile.status==="active" || profile.status==="paused"));
+}
+
 export default function EducatorWorkspace({ profile:initialProfile, managerProfiles:initialManagerProfiles,
   view, regions, subregions }: {
   profile:any|null; managerProfiles:any[]; view:"own"|"manager"; regions:Region[]; subregions:Subregion[];
@@ -237,6 +241,7 @@ export default function EducatorWorkspace({ profile:initialProfile, managerProfi
   const router=useRouter();
   const [editing,setEditing]=useState<string|null>(null); const [adding,setAdding]=useState(false);
   const [query,setQuery]=useState(""); const [message,setMessage]=useState("");
+  const [moderatingId,setModeratingId]=useState<string|null>(null);
   const filtered=profiles.filter((p)=>JSON.stringify([p.full_name,p.brand_name,p.owner_email]).toLowerCase().includes(query.toLowerCase()));
   const suggestions=profileSuggestions(initialProfile);
 
@@ -255,6 +260,20 @@ export default function EducatorWorkspace({ profile:initialProfile, managerProfi
     const {error}=await s.rpc("admin_link_educator_to_email",{p_educator_id:id,p_email:email});
     if (error) {setMessage(error.message);return;} location.reload();
   }
+  async function setVisibility(id:string,visible:boolean) {
+    if (moderatingId) return;
+    setModeratingId(id); setMessage("");
+    const {error}=await s.rpc("admin_set_educator_visibility",{p_educator_id:id,p_visible:visible});
+    if (error) {setModeratingId(null);setMessage(error.message);return;}
+    location.reload();
+  }
+  async function deleteProfile(id:string,name:string) {
+    if (moderatingId || !window.confirm(`למחוק לצמיתות את הכרטיס של „${name}”? אי אפשר לבטל את המחיקה. חשבון המשתמשת לא יימחק.`)) return;
+    setModeratingId(id); setMessage("");
+    const {error}=await s.rpc("admin_delete_educator_profile",{p_educator_id:id});
+    if (error) {setModeratingId(null);setMessage(error.message);return;}
+    location.reload();
+  }
 
   return <div className="educator-workspace">
     {view==="own" && (initialProfile ? <section className="dashboard-panel">
@@ -266,7 +285,7 @@ export default function EducatorWorkspace({ profile:initialProfile, managerProfi
         </aside>}
         <EducatorProfileEditor initialProfile={initialProfile} regions={regions} subregions={subregions}
           onSaved={()=>router.refresh()} />
-        {initialProfile.published && <p><Link className="btn" href={`/educators/${initialProfile.id}`}>צפייה בכרטיס הציבורי</Link></p>}
+        {isEducatorVisible(initialProfile) && <p><Link className="btn" href={`/educators/${initialProfile.id}`}>צפייה בכרטיס הציבורי</Link></p>}
       </div>
     </section> : <section className="dashboard-panel dashboard-panel-empty">
       <h2>כרטיס המדריכה שלי</h2><p>אפשר לחבר כרטיס קיים או להגיש כרטיס חדש.</p>
@@ -285,11 +304,15 @@ export default function EducatorWorkspace({ profile:initialProfile, managerProfi
         <div className="educator-manager-list">{filtered.map((p)=><article key={p.id} className="educator-manager-row">
           <div className="educator-manager-heading"><div><strong>{p.full_name}</strong>{p.brand_name && <span>{p.brand_name}</span>}</div>
             <span className={`educator-review-status status-${p.review_status}`}>{reviewLabel(p.review_status)}</span></div>
-          <p className="muted">{p.owner_email ? `מחובר ל־${p.owner_email}` : "עדיין לא נתבע"} · {p.status}</p>
+          <p className="muted">{p.owner_email ? `מחובר ל־${p.owner_email}` : "עדיין לא נתבע"} · {
+            isEducatorVisible(p) ? (p.status==="paused" ? "מוצג · לא מקבלת קהל" : "מוצג במאגר") : "לא מוצג במאגר"
+          }</p>
           {p.review_note && <p className="educator-review-inline">הערה: {p.review_note}</p>}
           {!p.owner_id && <div className="educator-claim-code"><span>קוד תביעה: <b>{p.claim_code || "אין קוד בתוקף"}</b></span>
-            <div className="educator-manager-actions">{p.published && p.status!=="hidden" && <button type="button" className="btn" onClick={()=>void regenerate(p.id)}>{p.claim_code ? "החלפת קוד" : "יצירת קוד לשבעה ימים"}</button>}
-              <button type="button" className="btn" onClick={()=>void linkByEmail(p.id)}>חיבור למשתמשת לפי מייל</button></div></div>}
+            <div className="educator-manager-actions">{isEducatorVisible(p) && <button type="button" className="btn" onClick={()=>void regenerate(p.id)}>{p.claim_code ? "החלפת קוד" : "יצירת קוד לשבעה ימים"}</button>}
+              <button type="button" className="btn" onClick={()=>void linkByEmail(p.id)}>{
+                isEducatorVisible(p) ? "חיבור למשתמשת לפי מייל" : "חיבור לפי מייל ופרסום במאגר"
+              }</button></div></div>}
           <div className="educator-manager-actions">
             <button className="btn" type="button" onClick={()=>setEditing(editing===p.id ? null : p.id)}>עריכה</button>
             {p.review_status==="submitted" && <>
@@ -297,8 +320,14 @@ export default function EducatorWorkspace({ profile:initialProfile, managerProfi
               <button className="btn" type="button" onClick={()=>{const n=prompt("מה צריך לתקן?");if(n)void action(p.id,"changes",n);}}>החזרה לתיקון</button>
               <button className="btn danger" type="button" onClick={()=>{if(confirm("לדחות את הבקשה?")){const n=prompt("הערה למגישה") || "";void action(p.id,"reject",n);}}}>דחייה</button>
             </>}
-            {p.status==="active" && <button className="btn" type="button" onClick={()=>void action(p.id,"pause")}>סימון כלא מקבלת</button>}
-            {p.status==="paused" && <button className="btn" type="button" onClick={()=>void action(p.id,"activate")}>החזרה לפעילות</button>}
+            {isEducatorVisible(p) && p.status==="active" && <button className="btn" type="button" onClick={()=>void action(p.id,"pause")}>סימון כלא מקבלת</button>}
+            {isEducatorVisible(p) && p.status==="paused" && <button className="btn" type="button" onClick={()=>void action(p.id,"activate")}>החזרה לפעילות</button>}
+            {isEducatorVisible(p) ? <button className="btn" type="button" disabled={Boolean(moderatingId)}
+              onClick={()=>void setVisibility(p.id,false)}>הסתרה מהמאגר</button> :
+              p.review_status==="approved" && <button className="btn" type="button" disabled={Boolean(moderatingId)}
+                onClick={()=>void setVisibility(p.id,true)}>החזרה למאגר</button>}
+            <button className="btn danger-button" type="button" disabled={Boolean(moderatingId)}
+              onClick={()=>void deleteProfile(p.id,p.full_name)}>מחיקת כרטיס</button>
           </div>
           {editing===p.id && <div className="educator-manager-editor"><EducatorProfileEditor mode="manager"
             educatorId={p.id} initialProfile={p} regions={regions} subregions={subregions} /></div>}
