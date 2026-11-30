@@ -1,0 +1,142 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { resourceActor, resourceDb, resourceId, resourceUrl } from "@/lib/community-resources";
+
+function refreshResources() {
+  revalidatePath("/admin/resources");
+  revalidatePath("/whatsapp-groups");
+  revalidatePath("/second-hand");
+  revalidatePath("/educators/[id]", "page");
+}
+
+export async function saveResource(form: FormData) {
+  const actor = await resourceActor();
+  if (!actor) throw new Error("Resource editor access required");
+  const db = resourceDb();
+  const id = String(form.get("id") || "");
+  const kind = form.get("kind");
+  const title = String(form.get("title") || "").trim();
+  const description = String(form.get("description") || "").trim();
+  const network = String(form.get("network") || "").trim();
+  const rawImage = String(form.get("image") || "").trim();
+  const destination = resourceUrl(String(form.get("destination") || "").trim());
+  const image = rawImage ? resourceUrl(rawImage) : null;
+  if ((kind !== "whatsapp" && kind !== "second-hand") || !title || title.length > 120 ||
+    description.length > 2500 || network.length > 100 || !destination ||
+    (kind === "whatsapp" && (destination.hostname !== "chat.whatsapp.com" || destination.pathname.length < 2)) ||
+    (rawImage && (!image || image.hostname === "chat.whatsapp.com")) ||
+    /chat\.whatsapp\.com/i.test(`${title} ${description} ${network}`)) {
+    return "בדקי את השם ואת הקישורים. לקבוצת וואטסאפ יש להזין קישור הזמנה תקין, בשדה הקישור בלבד.";
+  }
+
+  const existing = id && resourceId.test(id)
+    ? (await db.from("community_resources").select("*").eq("id", id).maybeSingle()).data : null;
+  if (id && (!existing || existing.kind !== kind)) return "המשאב אינו זמין.";
+  const manages = !existing || actor.manager || existing.owner_id === actor.id;
+  if (existing && !manages && !existing.community && !existing.editor_ids.includes(actor.id)) return "אין לך הרשאת עריכה למשאב הזה.";
+
+  const editorIds = [...new Set(form.getAll("editors").map(String))];
+  if (manages && editorIds.length) {
+    if (editorIds.some((editor) => !resourceId.test(editor))) return "יש לבחור מדריכות מהרשימה.";
+    const { data } = await db.from("educator_profiles").select("owner_id")
+      .eq("review_status", "approved").in("owner_id", editorIds);
+    if (data?.length !== editorIds.length) return "יש לבחור מדריכות מהרשימה.";
+  }
+  const profileId = form.get("onProfile") === "on" && kind === "whatsapp" ? actor.profileId : null;
+  const upload = form.get("imageFile");
+  let imageUrl = image?.href ?? null;
+  if (upload instanceof File && upload.size) {
+    if (upload.type !== "image/jpeg" || upload.size > 750_000) return "לא הצלחנו לקרוא את התמונה.";
+    const bytes = new Uint8Array(await upload.arrayBuffer());
+    if (bytes[0] !== 255 || bytes[1] !== 216 || bytes[2] !== 255) return "לא הצלחנו לקרוא את התמונה.";
+    const storage = db.storage.from("profile-images");
+    const path = `${actor.id}/resource-${crypto.randomUUID()}.jpg`;
+    const { error } = await storage.upload(path, upload, { contentType: "image/jpeg", upsert: false });
+    if (error) return "לא הצלחנו להעלות את התמונה.";
+    imageUrl = storage.getPublicUrl(path).data.publicUrl;
+  }
+  const fields = {
+    title, description, destination: destination.href, image_url: imageUrl,
+    network: kind === "whatsapp" ? network || null : null,
+    editor_id: actor.id, pending: true, updated_at: new Date().toISOString(),
+    ...(manages ? {
+      editor_ids: editorIds,
+      community: kind === "second-hand" && form.get("community") === "on",
+      ...(existing && existing.owner_id !== actor.id ? {} : { profile_id: profileId }),
+    } : {}),
+  };
+  if (existing) {
+    const version = Number(form.get("version"));
+    const { data, error } = await db.from("community_resources").update({ ...fields, version: version + 1 })
+      .eq("id", id).eq("version", version).select("id").maybeSingle();
+    if (error || !data) return "השמירה לא הצליחה. אם מישהי ערכה את המשאב בינתיים, רענני את העמוד.";
+  } else {
+    const { error } = await db.from("community_resources").insert({ ...fields, kind, owner_id: actor.id });
+    if (error) return "לא הצלחנו להוסיף את המשאב.";
+  }
+  refreshResources();
+  return null;
+}
+
+export async function reviewResource(form: FormData) {
+  const actor = await resourceActor();
+  const id = String(form.get("id") || "");
+  const action = form.get("action");
+  if (!actor?.manager || !resourceId.test(id) || !["approve", "hide", "show"].includes(String(action))) return;
+  const patch = action === "approve" ? { pending: false } : { hidden: action === "hide" };
+  await resourceDb().from("community_resources").update(patch).eq("id", id).eq("version", Number(form.get("version")));
+  refreshResources();
+}
+
+export async function saveResourceNote(form: FormData) {
+  const actor = await resourceActor();
+  const key = form.get("key");
+  const body = String(form.get("body") || "").trim();
+  const version = Number(form.get("version"));
+  if (!actor || (key !== "second-hand" && !(key === "announcement" && actor.manager))) return "אין הרשאת עריכה.";
+  if (body.length > 6000 || /chat\.whatsapp\.com/i.test(body)) return "יש לקצר את הטקסט ולהשאיר קישורי הזמנה מחוץ להמלצות.";
+  const { data, error } = await resourceDb().from("community_resource_notes")
+    .update({ body, version: version + 1, pending: key === "second-hand", editor_id: actor.id })
+    .eq("key", key).eq("version", version).select("key").maybeSingle();
+  if (error || !data) return "השמירה לא הצליחה. כדאי לרענן ולנסות שוב.";
+  refreshResources();
+  return null;
+}
+
+export async function approveResourceNote(form: FormData) {
+  if (!(await resourceActor())?.manager) return;
+  await resourceDb().from("community_resource_notes").update({ pending: false })
+    .eq("key", "second-hand").eq("version", Number(form.get("version")));
+  refreshResources();
+}
+
+export async function restoreResourceVersion(form: FormData) {
+  const actor = await resourceActor();
+  const entryId = String(form.get("historyId") || "");
+  if (!actor?.manager || !/^\d+$/.test(entryId)) return;
+  const db = resourceDb();
+  const { data: entry } = await db.from("community_resource_history").select("source,snapshot")
+    .eq("id", entryId).maybeSingle();
+  if (!entry) return;
+  const prior = entry.snapshot;
+
+  if (entry.source === "community_resources" && resourceId.test(prior.id)) {
+    const { data: row } = await db.from("community_resources").select("version").eq("id", prior.id).maybeSingle();
+    if (!row) return;
+    const { error } = await db.from("community_resources").update({
+      title: prior.title, description: prior.description, destination: prior.destination,
+      image_url: prior.image_url, network: prior.network, pending: false,
+      updated_at: new Date().toISOString(), editor_id: actor.id, version: row.version + 1,
+    }).eq("id", prior.id).eq("version", row.version);
+    if (error) throw new Error("Could not restore resource");
+  } else if (entry.source === "community_resource_notes" && ["second-hand", "announcement"].includes(prior.key)) {
+    const { data: row } = await db.from("community_resource_notes").select("version").eq("key", prior.key).maybeSingle();
+    if (!row) return;
+    const { error } = await db.from("community_resource_notes").update({
+      body: prior.body, pending: false, editor_id: actor.id, version: row.version + 1,
+    }).eq("key", prior.key).eq("version", row.version);
+    if (error) throw new Error("Could not restore note");
+  }
+  refreshResources();
+}
