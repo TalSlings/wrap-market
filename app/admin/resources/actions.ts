@@ -20,6 +20,8 @@ export async function saveResource(form: FormData) {
   const title = String(form.get("title") || "").trim();
   const description = String(form.get("description") || "").trim();
   const network = String(form.get("network") || "").trim();
+  const position = String(form.get("networkPosition") || "").trim();
+  if (position && !/^[1-9]\d{0,3}$/.test(position)) return "המיקום ברשת צריך להיות מספר שלם בין 1 ל־9999.";
   const destination = resourceUrl(String(form.get("destination") || "").trim());
   if ((kind !== "whatsapp" && kind !== "second-hand") || !title || title.length > 120 ||
     description.length > 2500 || network.length > 100 || !destination ||
@@ -57,6 +59,7 @@ export async function saveResource(form: FormData) {
   const fields = {
     title, description, destination: destination.href, image_url: imageUrl,
     network: kind === "whatsapp" ? network || null : null,
+    network_position: kind === "whatsapp" && network && position ? Number(position) : null,
     editor_id: actor.id, pending: true, updated_at: new Date().toISOString(),
     ...(manages ? {
       editor_ids: editorIds,
@@ -124,7 +127,7 @@ export async function restoreResourceVersion(form: FormData) {
     if (!row) return;
     const { error } = await db.from("community_resources").update({
       title: prior.title, description: prior.description, destination: prior.destination,
-      image_url: prior.image_url, network: prior.network, pending: false,
+      image_url: prior.image_url, network: prior.network, network_position: prior.network_position ?? null, pending: false,
       updated_at: new Date().toISOString(), editor_id: actor.id, version: row.version + 1,
     }).eq("id", prior.id).eq("version", row.version);
     if (error) throw new Error("Could not restore resource");

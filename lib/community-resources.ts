@@ -7,7 +7,7 @@ import { stableScore } from "@/lib/educators";
 export const resourcePages = { whatsapp: "/whatsapp-groups", "second-hand": "/second-hand" } as const;
 export type ResourceKind = keyof typeof resourcePages;
 export const resourceId = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
-const publicFields = "id,kind,title,description,image_url,network,profile_id";
+const publicFields = "id,kind,title,description,image_url,network,network_position,profile_id";
 
 export function resourceDb() {
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) throw new Error("Resource database unavailable");
