@@ -140,12 +140,17 @@ export function orderEducators(
   ]);
 }
 
+const educatorOrderDate = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit",
+});
+
 function sortResults<T extends {educator:Educator;group:ResultGroup}>(rows:T[]) {
   const groups:Record<ResultGroup,number>={direct:0,nearby:1,fallback:2,all:0};
+  const day = educatorOrderDate.format(new Date());
   return rows.sort((a,b)=>groups[a.group]-groups[b.group] ||
     Number(a.educator.status==="paused")-Number(b.educator.status==="paused") ||
     Number(b.educator.online_status==="yes")-Number(a.educator.online_status==="yes") ||
-    stableScore(a.educator.id)-stableScore(b.educator.id) || a.educator.id.localeCompare(b.educator.id));
+    stableScore(`${day}:${a.educator.id}`)-stableScore(`${day}:${b.educator.id}`) || a.educator.id.localeCompare(b.educator.id));
 }
 
 export function formatServiceAreas(e:Educator,regions:Region[],subregions:Subregion[],compact=false) {
