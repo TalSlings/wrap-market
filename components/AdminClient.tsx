@@ -1246,7 +1246,6 @@ export default function AdminClient({
       {tab === "attention" && (
         <div className="section">
           <h2>דורש טיפול</h2>
-          {activity}
 
           {attentionCount === 0 ? (
             <p className="muted">
@@ -1295,6 +1294,7 @@ export default function AdminClient({
               )}
             </>
           )}
+          {activity}
         </div>
       )}
 
