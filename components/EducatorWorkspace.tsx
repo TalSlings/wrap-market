@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
 import { createClient } from "@/lib/supabase/client";
+import EducatorTrainingField from "@/components/EducatorTrainingField";
 import EducatorPhotoEditor from "@/components/EducatorPhotoEditor";
 import EducatorPrimaryContactEditor from "@/components/EducatorPrimaryContactEditor";
 
@@ -186,7 +187,7 @@ export function EducatorProfileEditor({ initialProfile, regions, subregions, mod
         onChange={change} textarea hint="אם תרצי, כתבי משפט שיופיע ברשימת המדריכות." />
       {mode==="manager" && <Field label="נתיב תמונה" name="photo_url" value={profile.photo_url || ""} onChange={change}
         hint="שדה טכני למנהלת; העלאת תמונות עצמאית תתווסף בהמשך." />}
-      <Field label="הכשרה" name="training" value={profile.training || ""} onChange={change} textarea />
+      <EducatorTrainingField value={profile.training || ""} onChange={(value) => change("training", value)} />
     </section>
 
     <AreaPicker regions={regions} subregions={subregions} regionIds={regionIds}
