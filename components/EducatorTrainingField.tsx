@@ -2,11 +2,14 @@
 
 import { useState } from "react";
 
-const clauwi = ["קורס מדריכות ClauWi 1", "קורס מדריכות ClauWi 1+2"] as const;
+const clauwi = ["קורס מדריכות קלאו-ווי 1", "קורס מדריכות קלאו-ווי 1+2"] as const;
 const volunteer = "קורס מתנדבי'ות נשיאה";
 
 function parseTraining(value: string) {
-  const lines = value.split("\n");
+  const lines = value.split("
+").map((line) =>
+    line.replace(/^קורס מדריכות ClauWi (1(?:\+2)?)$/i, "קורס מדריכות קלאו-ווי $1"),
+  );
   return {
     course: [...clauwi].reverse().find((label) => lines.some((line) => line.trim() === label)) || "",
     volunteerCourse: lines.some((line) => line.trim() === volunteer),
@@ -25,7 +28,7 @@ export default function EducatorTrainingField({ value, onChange }: { value: stri
 
   return <fieldset className="educator-editor-section">
     <legend>הכשרה</legend>
-    <label className="educator-editor-field">קורס מדריכות ClauWi
+    <label className="educator-editor-field">קורס מדריכות קלאו-ווי
       <select value={training.course} onChange={(event) => update({ course: clauwi.find((label) => label === event.target.value) || "" })}>
         <option value="">ללא בחירה</option>
         {clauwi.map((label) => <option key={label} value={label}>{label}</option>)}
