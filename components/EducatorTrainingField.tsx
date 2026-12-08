@@ -6,9 +6,10 @@ const clauwi = ["קורס מדריכות קלאו-ווי 1", "קורס מדרי�
 const volunteer = "קורס מתנדבי'ות נשיאה";
 
 function parseTraining(value: string) {
-  const lines = value.split("
-").map((line) =>
-    line.replace(/^קורס מדריכות ClauWi (1(?:\+2)?)$/i, "קורס מדריכות קלאו-ווי $1"),
+  const lines = value.split("\n").map((line) =>
+    /^קורס מדריכות ClauWi (1(?:\+2)?)$/i.test(line.trim())
+      ? line.trim().replace(/ClauWi/i, "קלאו-ווי")
+      : line,
   );
   return {
     course: [...clauwi].reverse().find((label) => lines.some((line) => line.trim() === label)) || "",
