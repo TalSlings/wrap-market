@@ -1,3 +1,4 @@
+import { educatorPath } from "@/lib/educator-paths";
 import Link from "next/link";
 import Image from "next/image";
 import { PawnAvatar } from "@/components/PawnAvatar";
@@ -19,7 +20,7 @@ export default function EducatorCard({ educator, regions, subregions }: {
   const firstName = educator.full_name.trim().split(/\s+/)[0];
   return (
     <Link className={`educator-card${educator.status === "paused" ? " educator-paused" : ""}`}
-      href={`/educators/${educator.id}`}>
+      href={educatorPath(educator)}>
       <div className="educator-card-photo-wrap">
         {photo?.startsWith("/") ? (
           <Image className="educator-photo" src={photo} alt="" width={192} height={192}

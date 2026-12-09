@@ -1,9 +1,10 @@
 import "server-only";
+import { withEducatorSlugs } from "@/lib/educator-paths";
 import { createClient } from "@/lib/supabase/server";
 
 export type OnlineStatus = "yes" | "special" | "no";
 export type Educator = {
-  id: string; full_name: string; brand_name: string | null; card_intro: string | null;
+  id: string; slug?: string; full_name: string; brand_name: string | null; card_intro: string | null;
   photo_url: string | null; training: string | null; additional_professions: string | null;
   related_professions: string | null; volunteer_work: string | null;
   teaching_approach: string | null; about: string | null; reception_place: string | null;
@@ -51,7 +52,7 @@ export async function getDirectoryData() {
       online_available:Boolean(e.online_available),
       online_status:e.online_status || (e.online_available ? "yes" : "no"),
       region_ids:e.region_ids || [], subregion_ids:e.subregion_ids || []})) as Educator[];
-  return { educators, regions:(regionsResult.data || []) as Region[],
+  return { educators: withEducatorSlugs(educators), regions:(regionsResult.data || []) as Region[],
     subregions:(subregionsResult.data || []) as Subregion[] };
 }
 

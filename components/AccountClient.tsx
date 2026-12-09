@@ -610,9 +610,10 @@ export default function AccountClient({
           )}
 
           {activeListings.length === 0 ? (
-            <p className="muted">
-              אין עדיין מודעות
-            </p>
+            <div>
+              <p className="muted">אין עדיין מודעות</p>
+              {!isSuspended && <Link className="btn primary" href="/new">הוספת מודעה</Link>}
+            </div>
           ) : (
             orderedListings.map((l) => (
               <div
