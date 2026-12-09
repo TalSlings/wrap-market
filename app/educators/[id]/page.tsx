@@ -1,4 +1,4 @@
-import { educatorPath } from "@/lib/educator-paths";
+import { educatorPath, findEducatorByPath } from "@/lib/educator-paths";
 import Link from "next/link";
 import CommunityResourceList from "@/components/CommunityResourceList";
 import { publicResources, resourceActor } from "@/lib/community-resources";
@@ -23,7 +23,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id: routeId } = await params;
   const { educators } = await getDirectoryData();
-  const educator = educators.find((e) => e.id === routeId || e.slug === routeId);
+  const educator = findEducatorByPath(educators, routeId);
   if (!educator) {
     return {
       title: { absolute: "מדריכה לא נמצאה | קשרים" },
@@ -63,7 +63,7 @@ function digitalLabel(fallback:string,url:string|null) {
 export default async function EducatorProfilePage({ params }: { params: Promise<{ id: string }> }) {
   const { id: routeId } = await params;
   const { educators, regions, subregions } = await getDirectoryData();
-  const educator = educators.find((e) => e.id === routeId || e.slug === routeId);
+  const educator = findEducatorByPath(educators, routeId);
   if (!educator) notFound();
   const { id } = educator;
   const client = await createClient();

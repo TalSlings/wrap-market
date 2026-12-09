@@ -24,3 +24,13 @@ export function withEducatorSlugs<T extends EducatorName>(educators: T[]) {
 export function educatorPath(educator: { id: string; slug?: string }) {
   return `/educators/${educator.slug || educator.id}`;
 }
+
+export function findEducatorByPath<T extends { id: string; slug?: string }>(educators: T[], segment: string) {
+  let key: string;
+  try {
+    key = decodeURIComponent(segment).normalize("NFC");
+  } catch {
+    return undefined;
+  }
+  return educators.find((educator) => educator.id === key || educator.slug === key);
+}
