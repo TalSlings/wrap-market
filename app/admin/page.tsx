@@ -1,3 +1,5 @@
+import { getDirectoryData } from "@/lib/educators";
+import { educatorPath } from "@/lib/educator-paths";
 import InstructorAccessForm from "@/components/InstructorAccessForm";
 import DashboardActivity from "./activity";
 import { feedbackConfig, publishedExperiences } from "@/lib/educator-feedback";
@@ -91,8 +93,11 @@ export default async function AdminPage({
   const experiencesEnabled = profile?.published && ["active", "paused"].includes(profile.status)
     ? (await publishedExperiences(profile.id)) !== null
     : false;
+  const directory = profile?.published ? await getDirectoryData().catch(() => null) : null;
+  const publicEducator = directory?.educators.find((educator) => educator.id === profile?.id);
   const myCard=workspaceResult.error || areasUnavailable ? unavailable : (
     <EducatorWorkspace profile={profile} managerProfiles={[]} view="own" experiencesEnabled={experiencesEnabled}
+      publicProfilePath={publicEducator ? educatorPath(publicEducator) : undefined}
       regions={regions} subregions={subregions} />
   );
 

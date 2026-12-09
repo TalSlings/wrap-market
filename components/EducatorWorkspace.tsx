@@ -290,15 +290,15 @@ function isEducatorVisible(profile:{ published?:boolean; status?:string }) {
   return Boolean(profile.published && (profile.status==="active" || profile.status==="paused"));
 }
 
-function ExperienceInvitation({ educatorId }: { educatorId: string }) {
+function ExperienceInvitation({ publicProfilePath }: { publicProfilePath: string }) {
   const [invitation, setInvitation] = useState("");
   const [status, setStatus] = useState("");
 
   async function copyInvitation() {
-    const url = new URL(`/educators/${educatorId}#share-experience`, window.location.origin);
-    const message = `היי, שמחתי להדריך אתכם 🌿 אם מתאים לכם, אשמח שתשתפו בקשרים איך הייתה לכם ההדרכה. גם משפט אחד על מה שעזר לכם או מה הייתם רוצים שיהיה אחרת יכול לעזור למשפחה נוספת לדעת למה לצפות.
+    const url = `${window.location.origin}${publicProfilePath}/חוויה`;
+    const message = `היי, שמחתי להדריך אתכם 🌿 אם מתאים לכם, אשמח שתשתפו בקשרים איך הייתה לכם ההדרכה. גם כמה מילים על מה עזר לכם או מה הייתם רוצים שיהיה אחרת יכולות לעזור להורים אחרים לדעת למה לצפות ולהחליט אם לצאת לדרך ולקבוע הדרכה איתי.
 
-${url.href}`;
+${url}`;
     try {
       await navigator.clipboard.writeText(message);
       setInvitation("");
@@ -312,7 +312,7 @@ ${url.href}`;
   return <aside className="educator-onboarding-note" aria-labelledby="invite-experiences-heading">
     <h2 id="invite-experiences-heading">הזמיני הורים לשתף חוויית הדרכה</h2>
     <p>אפשר לשלוח אחרי ההדרכה הזמנה קצרה עם קישור ישיר לטופס בכרטיס שלך.</p>
-    <button className="btn" type="button" onClick={copyInvitation}>העתקת הזמנה לשיתוף חוויה</button>
+    <button className="btn" type="button" onClick={copyInvitation}>להזמין להמליץ עליי</button>
     {status && <p role="status">{status}</p>}
     {invitation && <textarea className="textarea" aria-label="הזמנה לשיתוף חוויה" rows={5}
       value={invitation} readOnly onFocus={(event) => event.currentTarget.select()} />}
@@ -320,8 +320,8 @@ ${url.href}`;
 }
 
 export default function EducatorWorkspace({ profile:initialProfile, managerProfiles:initialManagerProfiles,
-  view, regions, subregions, experiencesEnabled = false }: {
-  profile:any|null; managerProfiles:any[]; view:"own"|"manager"; regions:Region[]; subregions:Subregion[]; experiencesEnabled?: boolean;
+  view, regions, subregions, experiencesEnabled = false, publicProfilePath }: {
+  profile:any|null; managerProfiles:any[]; view:"own"|"manager"; regions:Region[]; subregions:Subregion[]; experiencesEnabled?: boolean; publicProfilePath?: string;
 }) {
   const s=useMemo(()=>createClient(),[]); const [profiles,setProfiles]=useState(initialManagerProfiles || []);
   const router=useRouter();
@@ -372,10 +372,10 @@ export default function EducatorWorkspace({ profile:initialProfile, managerProfi
             {suggestions.length>0 && <aside className="educator-onboarding-note" aria-label="אפשר להשלים בהמשך">
               <p><strong>אפשר להשלים בהמשך:</strong> {suggestions.join(" · ")}</p>
             </aside>}
-            {experiencesEnabled && isEducatorVisible(initialProfile) && <ExperienceInvitation educatorId={initialProfile.id} />}
+            {experiencesEnabled && isEducatorVisible(initialProfile) && <ExperienceInvitation publicProfilePath={publicProfilePath || `/educators/${initialProfile.id}`} />}
             <EducatorPhotoEditor initialPhoto={initialProfile.photo_url} />
           </>} />
-        {isEducatorVisible(initialProfile) && <p><Link className="btn" href={`/educators/${initialProfile.id}`}>צפייה בכרטיס הציבורי</Link></p>}
+        {isEducatorVisible(initialProfile) && <p><Link className="btn" href={publicProfilePath || `/educators/${initialProfile.id}`}>צפייה בכרטיס הציבורי</Link></p>}
       </div>
     </section> : <section className="dashboard-panel dashboard-panel-empty">
       <h2>כרטיס המדריכה שלי</h2><p>אפשר לחבר כרטיס קיים או להגיש כרטיס חדש.</p>
