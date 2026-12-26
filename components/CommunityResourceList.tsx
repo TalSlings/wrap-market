@@ -1,12 +1,8 @@
 import { publicResources, stableResources } from "@/lib/community-resources";
 
-import WhatsAppJoinButton from "@/components/WhatsAppJoinButton";
-import { whatsappVerificationSiteKey } from "@/lib/whatsapp-verification";
-
 type Resource = Awaited<ReturnType<typeof publicResources>>[number];
 
 export default function CommunityResourceList({ items, fromProfile }: { items: Resource[]; fromProfile?: string }) {
-  const siteKey = whatsappVerificationSiteKey();
   const sections = new Map<string, { name: string | null; items: Resource[] }>();
   for (const item of items) {
     const name = item.network?.trim() || null;
@@ -29,9 +25,11 @@ export default function CommunityResourceList({ items, fromProfile }: { items: R
           <div>
             {section.name ? <h3>{item.title}</h3> : <h2>{item.title}</h2>}
             {item.description && <p>{item.description}</p>}
-            {siteKey && item.whatsappInvite
-              ? <WhatsAppJoinButton action={`/resources/open/${item.id}`} siteKey={siteKey} />
-              : <a className="btn" href={`/resources/open/${item.id}${fromProfile ? `?profile=${fromProfile}` : ""}`}>{item.whatsappInvite ? "הצטרפות לקבוצה" : "פתיחת הקישור"}</a>}
+            {item.whatsappInvite
+              ? <form action={`/resources/open/${item.id}`} method="post">
+                  <button className="btn" type="submit">הצטרפות לקבוצה</button>
+                </form>
+              : <a className="btn" href={`/resources/open/${item.id}${fromProfile ? `?profile=${fromProfile}` : ""}`}>פתיחת הקישור</a>}
           </div>
         </article>)}
       </section>
