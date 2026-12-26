@@ -28,15 +28,18 @@ export default function CommunityResourceList({ items, fromProfile }: { items: R
           <div>
             {section.name ? <h3>{item.title}</h3> : <h2>{item.title}</h2>}
             <p className="community-card-preview">{summary}</p>
+            {hasMore && <details className="community-card-more">
+              <summary>המשך קריאה</summary>
+              <p style={{ overflowWrap: "anywhere" }}>{item.description}</p>
+            </details>}
+            {!hasMore && <span aria-hidden="true" />}
             {item.whatsappInvite
               ? <form action={`/resources/open/${item.id}`} method="post">
                   <button className="btn" type="submit">הצטרפות לקבוצה</button>
                 </form>
               : <a className="btn" href={`/resources/open/${item.id}${fromProfile ? `?profile=${fromProfile}` : ""}`}>פתיחת הקישור</a>}
-            {hasMore && <details className="community-card-more">
-              <summary>המשך קריאה</summary>
-              <p style={{ overflowWrap: "anywhere" }}>{item.description}</p>
-            </details>}
+
+
           </div>
         </article>;
         })}
