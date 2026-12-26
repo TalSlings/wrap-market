@@ -89,7 +89,7 @@ export default async function ResourcesDashboard({ searchParams }: {
       <input type="hidden" name="version" value={resource?.version || 0} />
       <label>{kind === "whatsapp" ? "שם הקבוצה" : "שם מרחב יד שנייה"} <input className="input" name="title" required maxLength={120} defaultValue={resource?.title} /></label>
       <label>{kind === "whatsapp" ? "תיאור הקבוצה" : "תיאור המרחב"} <textarea className="textarea" name="description" maxLength={2500} defaultValue={resource?.description} /></label>
-      <label>{kind === "whatsapp" ? "קישור הזמנה לוואטסאפ" : "קישור למרחב"} <input className="input" name="destination" type="url" required dir="ltr" defaultValue={resource?.destination} /></label>
+      <label>{kind === "whatsapp" ? "קישור להצטרפות (וואטסאפ או עמוד תנאים)" : "קישור למרחב"} <input className="input" name="destination" type="url" required dir="ltr" defaultValue={resource?.destination} /></label>
     </>}>
       <ResourceNetworkField current={resource?.network || ""} networks={networks}
         position={resource?.network_position ?? null} />

@@ -23,6 +23,9 @@ async function openResource(request: Request, { params }: OpenContext, allowGues
   if (!destination) return new NextResponse(null, { status: 404, headers });
   const isWhatsAppInvite = destination.hostname === "chat.whatsapp.com";
   if (allowGuest && !isWhatsAppInvite) return new NextResponse(null, { status: 404, headers });
+  if (data.kind === "whatsapp" && !isWhatsAppInvite) {
+    return NextResponse.redirect(destination, { status: 303, headers });
+  }
 
   const { data: { user } } = await (await createClient()).auth.getUser();
   if (!user) {

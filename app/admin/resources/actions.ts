@@ -26,9 +26,9 @@ export async function saveResource(form: FormData) {
   const destination = resourceUrl(String(form.get("destination") || "").trim());
   if ((kind !== "whatsapp" && kind !== "second-hand") || !title || title.length > 120 ||
     description.length > 2500 || network.length > 100 || !destination ||
-    (kind === "whatsapp" && (destination.hostname !== "chat.whatsapp.com" || destination.pathname.length < 2)) ||
+    (kind === "whatsapp" && destination.hostname === "chat.whatsapp.com" && destination.pathname.length < 2) ||
     /chat\.whatsapp\.com/i.test(`${title} ${description} ${network}`)) {
-    return "בדקי את השם ואת הקישורים. לקבוצת וואטסאפ יש להזין קישור הזמנה תקין, בשדה הקישור בלבד.";
+    return "בדקי את השם ואת הקישורים. בשדה הקישור יש להזין כתובת HTTPS תקינה.";
   }
 
   const existing = id && resourceId.test(id)
