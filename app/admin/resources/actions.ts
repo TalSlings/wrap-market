@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { resourceActor, resourceDb, resourceId, resourceUrl } from "@/lib/community-resources";
+import { resourceActor, resourceDb, resourceEducatorRows, resourceId, resourceUrl } from "@/lib/community-resources";
 
 function refreshResources() {
   revalidatePath("/admin/resources");
@@ -39,9 +39,6 @@ export async function saveResource(form: FormData) {
   const editorIds = [...new Set(form.getAll("editors").map(String))];
   const displayProfileIds = [...new Set(form.getAll("displayProfiles").map(String))];
   if (manages) {
-    if (!editorIds.length && !actor.manager && !(kind === "second-hand" && form.get("community") === "on")) {
-      return "יש להשאיר לפחות מדריכה אחת עם הרשאת עריכה.";
-    }
     if ([...editorIds, ...displayProfileIds].some((id) => !resourceId.test(id))) return "יש לבחור מדריכות מהרשימה.";
     const [accounts, profiles] = await Promise.all([
       db.rpc("resource_educator_accounts"),
@@ -49,6 +46,10 @@ export async function saveResource(form: FormData) {
         .eq("published", true).in("status", ["active", "paused"]).in("id", displayProfileIds) : null,
     ]);
     const eligible = new Set((accounts.data ?? []).map((account: { owner_id: string }) => account.owner_id));
+    if (!existing && form.get("defaultEditor") === "on" && eligible.has(actor.id)) editorIds.push(actor.id);
+    if (!editorIds.length && !actor.manager && !(kind === "second-hand" && form.get("community") === "on")) {
+      return "יש להשאיר לפחות מדריכה אחת עם הרשאת עריכה.";
+    }
     if (accounts.error || editorIds.some((id) => !eligible.has(id)) ||
       (profiles && (profiles.error || profiles.data?.length !== displayProfileIds.length))) {
       return "יש לבחור עורכות וכרטיסים מתוך הרשימה.";
@@ -185,4 +186,9 @@ export async function grantInstructorAccess(form: FormData) {
   refreshResources();
   revalidatePath("/admin");
   return null;
+}
+
+export async function loadResourceEducatorRows() {
+  if (!await resourceActor()) throw new Error("Resource editor access required");
+  return resourceEducatorRows();
 }

@@ -3,10 +3,11 @@ import type { Metadata } from "next";
 import { KSHARIM_NAME, KSHARIM_SHARE_IMAGE } from "@/lib/siteMetadata";
 import { dashboardUser } from "@/lib/dashboard-auth";
 import { redirect } from "next/navigation";
+import ResourceEducatorAccess from "@/components/ResourceEducatorAccess";
 import ResourceNetworkField from "@/components/ResourceNetworkField";
 import ResourceStatusActions from "@/components/ResourceStatusActions";
 import CommunityResourceForm from "@/components/CommunityResourceForm";
-import { resourceActor, resourceDb, resourceId } from "@/lib/community-resources";
+import { resourceActor, resourceDb, resourceId, resourceEducatorRows } from "@/lib/community-resources";
 import { approveResourceNote, restoreResourceVersion } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -54,21 +55,20 @@ export default async function ResourcesDashboard({ searchParams }: {
     </main>;
   }
   const { edit } = await searchParams;
-  const showEditor = typeof edit === "string" && (edit === "whatsapp" || edit === "second-hand" || resourceId.test(edit));
+  const showEditor = typeof edit === "string" && resourceId.test(edit);
   const basePath = "/admin/resources";
   const db = resourceDb();
-  const [resources, educators, notes, history, profiles, openingHistory] = await Promise.all([
+  const [resources, accessRows, notes, history, openingHistory] = await Promise.all([
     db.from("community_resources").select("*").returns<Resource[]>(),
-    showEditor ? db.rpc("resource_educator_accounts").order("full_name") : null,
+    showEditor ? resourceEducatorRows() : undefined,
     db.from("community_resource_notes").select("key,body,version,pending").eq("key", "second-hand"),
     actor.manager ? db.from("community_resource_history").select("id,snapshot,created_at")
       .order("id", { ascending: false }).limit(30) : null,
-    showEditor ? db.from("educator_profiles").select("id,owner_id,full_name").eq("published", true).in("status", ["active", "paused"]) : null,
     actor.manager ? db.from("community_resource_history").select("id,snapshot,created_at")
       .eq("source", "community_resource_notes").eq("snapshot->>key", "second-hand")
       .order("id", { ascending: false }).limit(30) : null,
   ]);
-  if (resources.error || educators?.error || notes.error || profiles?.error) throw new Error("Resources workspace unavailable");
+  if (resources.error || notes.error) throw new Error("Resources workspace unavailable");
   const resourceHistory = history?.data?.filter((entry) => entry.snapshot.key !== "second-hand") ?? [];
   const recommendation = notes.data.find((note) => note.key === "second-hand");
   const networks = [...new Map(resources.data
@@ -80,19 +80,10 @@ export default async function ResourcesDashboard({ searchParams }: {
   ).sort((a, b) => Number(b.pending) - Number(a.pending) || a.title.localeCompare(b.title, "he"));
 
   const { manager, id: actorId } = actor;
-  const accounts = (educators?.data ?? []) as { owner_id: string; full_name: string }[];
-
-  const publicCards = profiles?.data ?? [];
-  const accessRows = [
-    ...accounts.map((account) => ({ accountId: account.owner_id, name: account.full_name,
-      cardId: publicCards.find((card) => card.owner_id === account.owner_id)?.id ?? null })),
-    ...publicCards.filter((card) => !accounts.some((account) => account.owner_id === card.owner_id))
-      .map((card) => ({ accountId: null, name: card.full_name, cardId: card.id })),
-  ].sort((a, b) => a.name.localeCompare(b.name, "he"));
 
   function resourceForm(kind: string, resource?: Resource) {
     const manages = !resource || manager || resource.editor_ids.includes(actorId);
-    return <CommunityResourceForm key={resource?.version} cropImage roundImage={kind === "whatsapp"} shared={resource?.community} closePath={basePath} leadingFields={<>
+    return <CommunityResourceForm key={resource?.version} cropImage roundImage={kind === "whatsapp"} shared={resource?.community} closePath={resource ? basePath : undefined} leadingFields={<>
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="id" value={resource?.id || ""} />
       <input type="hidden" name="version" value={resource?.version || 0} />
@@ -103,24 +94,9 @@ export default async function ResourcesDashboard({ searchParams }: {
       <ResourceNetworkField current={resource?.network || ""} networks={networks}
         position={resource?.network_position ?? null} />
       {manages && kind === "second-hand" && <label><input type="checkbox" name="community" defaultChecked={resource?.community} /> תרומה לקהילה. כל המדריכות יכולות לערוך</label>}
-      {manages && <details>
-        <summary>מדריכות</summary>
-        <p>{kind === "whatsapp"
-          ? "כאן אפשר לסמן מי יכולה לעזור לכן לערוך את פרטי הקבוצה, ובכרטיס של מי הקבוצה תופיע באתר."
-          : "כאן אפשר לסמן מי יכולה לעזור לכן לערוך את פרטי המרחב, ובכרטיס של מי המרחב יופיע באתר."}</p>
-        <table className="resource-access-table">
-          <thead><tr><th scope="col">מדריכה</th><th scope="col">יכולה לערוך</th><th scope="col">מוצג בכרטיס שלה</th></tr></thead>
-          <tbody>{accessRows.map(({ accountId, cardId, name }) => <tr key={accountId ?? cardId}>
-            <th scope="row">{name}</th>
-            <td>{accountId ? <input type="checkbox" name="editors" value={accountId}
-              aria-label={`הרשאת עריכה עבור ${name}`}
-              defaultChecked={resource ? resource.editor_ids.includes(accountId) : accountId === actorId} /> : <span>אין חשבון</span>}</td>
-            <td>{cardId ? <input type="checkbox" name="displayProfiles" value={cardId}
-              aria-label={`הצגה בכרטיס של ${name}`}
-              defaultChecked={resource?.display_profile_ids.includes(cardId)} /> : <span>אין כרטיס</span>}</td>
-          </tr>)}</tbody>
-        </table>
-      </details>}
+      {manages && <ResourceEducatorAccess kind={kind}
+        editorIds={resource?.editor_ids ?? [actorId]} displayIds={resource?.display_profile_ids ?? []}
+        initialRows={resource ? accessRows : undefined} />}
     </CommunityResourceForm>;
   }
 
@@ -153,13 +129,10 @@ export default async function ResourcesDashboard({ searchParams }: {
         <p>כל מדריכה יכולה לערוך את המרחבים האלה. הם מופיעים כאן אצל כולן, גם אם מישהי אחרת הוסיפה אותם.</p>
         {resourceRows(kind, true)}
       </section>}
-      {edit === kind ? <div className="section">
-        <h3>{add}</h3>
-        <Link href={basePath} scroll={false}>סגירת הטופס</Link>
-        {resourceForm(kind)}
-      </div> : <Link className="btn primary" href={`${basePath}?edit=${kind}`} scroll={false} prefetch={false}>
-        <span aria-hidden="true">＋ </span>{add}
-      </Link>}
+      <details>
+        <summary className="btn primary"><span aria-hidden="true">＋ </span>{add}</summary>
+        <div className="section">{resourceForm(kind)}</div>
+      </details>
       {resourceRows(kind)}
     </section>)}
     {actor.manager && resources.data.some((row) => row.deleted_at) && <details className="section">
