@@ -131,6 +131,7 @@ export async function saveResourceNote(form: FormData) {
     .eq("key", key).eq("version", version).select("key").maybeSingle();
   if (error || !data) return "השמירה לא הצליחה. כדאי לרענן ולנסות שוב.";
   refreshResources();
+  if (key === "announcement") revalidatePath("/admin", "layout");
   return null;
 }
 
