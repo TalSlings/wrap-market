@@ -108,7 +108,10 @@ export default async function ResourcesDashboard() {
     <section aria-labelledby="whatsapp-resources">
       <h2 id="whatsapp-resources">קבוצות וואטסאפ</h2>
       <p><Link href="/whatsapp">לעמוד קבוצות הוואטסאפ באתר</Link></p>
-      <details className="section"><summary>הוספת קבוצת וואטסאפ</summary>{resourceForm("whatsapp")}</details>
+      <details>
+        <summary className="btn primary"><span aria-hidden="true">＋ </span>הוספת קבוצת וואטסאפ</summary>
+        <div className="section">{resourceForm("whatsapp")}</div>
+      </details>
       {resourceRows("whatsapp")}
     </section>
     <section aria-labelledby="second-hand-resources">
