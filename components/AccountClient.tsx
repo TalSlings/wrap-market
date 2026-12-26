@@ -1054,7 +1054,7 @@ export default function AccountClient({
                   className="btn primary"
                   href="/admin"
                 >
-                  אזור מנהלות
+                  ניהול אתר
                 </Link>
               )}
             </div>

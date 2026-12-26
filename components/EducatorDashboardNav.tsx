@@ -20,7 +20,7 @@ export default function EducatorDashboardNav({ manager, resources, feedback }: {
   }
   const onDashboard = pathname === "/admin";
 
-  return <nav className="toolbar dashboard-tabs" aria-label="לשוניות לוח הבקרה">
+  return <nav className="toolbar dashboard-tabs" aria-label="לשוניות ניהול האתר">
     {manager && link("/admin", "דורש טיפול", onDashboard && tab === "attention")}
     {resources && link("/admin/updates", "עדכונים למדריכות", pathname === "/admin/updates")}
     {resources && link("/admin/resources", "קבוצות וואטסאפ ויד 2", pathname === "/admin/resources")}

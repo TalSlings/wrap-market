@@ -198,7 +198,7 @@ export default function HeaderAuthLink({
 
           {isAdmin && (
             <Link href="/admin" role="menuitem" onClick={closeMenu}>
-              לוח בקרה
+              ניהול אתר
             </Link>
           )}
 

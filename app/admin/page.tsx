@@ -14,8 +14,8 @@ import { ksharimPageMetadata } from "@/lib/siteMetadata";
 export const dynamic = "force-dynamic";
 export const metadata:Metadata={
   ...ksharimPageMetadata({
-    title:"קשרים — אזור ניהול",
-    description:"אזור הניהול והמדריכות של קשרים.",
+    title:"קשרים - ניהול אתר",
+    description:"ניהול האתר ולשוניות המדריכות של קשרים.",
     url:"/admin",
   }),
   robots:{index:false,follow:false},
@@ -115,7 +115,7 @@ export default async function AdminPage({
   );
 
   return <main className="page">
-    <h1>לוח בקרה</h1>
+    <h1>ניהול אתר</h1>
     {isManager ? <AdminClient key={selectedTab} userId={user.id} listings={listings} manufacturers={manufacturers}
       materials={materials} colors={colors} regions={marketRegions} subregions={marketSubregions}
       notes={notes} sellers={sellers} allowIncomplete={allowIncomplete} tab={selectedTab} canManageColors={canManageColors}
