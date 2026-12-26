@@ -101,7 +101,7 @@ export default async function ResourcesDashboard({ searchParams }: {
   }
 
   function resourceRows(kind: "whatsapp" | "second-hand", shared = false) {
-    return rows.filter((row) => row.kind === kind && row.community === shared).map((row) => <section className="section" key={row.id}>
+    return rows.filter((row) => row.kind === kind && row.community === shared).map((row) => <section className="section" key={row.id} id={`resource-review-${row.id}`}>
       <h3>{row.title}{row.hidden ? " (מושהה)" : row.pending ? " (ממתין לבדיקה)" : ""}{row.community && <> · <strong>נתרם לקהילה</strong></>}</h3>
       {(manager || row.editor_ids.includes(actorId) || row.community) && (
         edit === row.id ? <>
