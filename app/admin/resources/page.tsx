@@ -34,7 +34,7 @@ export default async function ResourcesDashboard() {
   const resourceHistory = history?.data?.filter((entry) => entry.snapshot.key !== "second-hand") ?? [];
   const recommendation = notes.data.find((note) => note.key === "second-hand");
   const networks = [...new Map(resources.data
-    .filter((row) => !row.deleted_at && row.kind === "whatsapp" && row.network && (!row.hidden || actor.manager || row.editor_ids.includes(actor.id)))
+    .filter((row) => !row.deleted_at && row.network && (!row.hidden || actor.manager || row.editor_ids.includes(actor.id)))
     .map((row) => [row.network!.toLowerCase(), row.network!] as const)).values()]
     .sort((a, b) => a.localeCompare(b, "he"));
   const rows = resources.data.filter((row) =>
@@ -54,25 +54,22 @@ export default async function ResourcesDashboard() {
 
   function resourceForm(kind: string, resource?: Resource) {
     const manages = !resource || manager || resource.editor_ids.includes(actorId);
-    return <CommunityResourceForm key={resource?.version} cropImage roundImage={kind === "whatsapp"}>
+    return <CommunityResourceForm key={resource?.version} cropImage roundImage={kind === "whatsapp"} leadingFields={<>
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="id" value={resource?.id || ""} />
       <input type="hidden" name="version" value={resource?.version || 0} />
-      <label>שם <input className="input" name="title" required maxLength={120} defaultValue={resource?.title} /></label>
-      <label>תיאור <textarea className="textarea" name="description" maxLength={2500} defaultValue={resource?.description} /></label>
-      <label>{kind === "whatsapp" ? "קישור הזמנה לוואטסאפ" : "קישור למשאב"} <input className="input" name="destination" type="url" required dir="ltr" defaultValue={resource?.destination} /></label>
-      {kind === "whatsapp" && <>
-        <ResourceNetworkField current={resource?.network || ""} networks={networks} />
-        <label>מיקום בתוך הרשת (רשות)
-          <input className="input" name="networkPosition" type="number" min={1} max={9999} step={1}
-            defaultValue={resource?.network_position ?? ""} />
-        </label>
-        <p className="muted">1 מופיע ראשון, 2 אחריו וכן הלאה. קבוצות בלי מספר יופיעו אחריהן. אפשר להשאיר את השדה ריק לקבוצה עצמאית.</p>
-      </>}
+      <label>{kind === "whatsapp" ? "שם הקבוצה" : "שם מרחב יד שנייה"} <input className="input" name="title" required maxLength={120} defaultValue={resource?.title} /></label>
+      <label>{kind === "whatsapp" ? "תיאור הקבוצה" : "תיאור המרחב"} <textarea className="textarea" name="description" maxLength={2500} defaultValue={resource?.description} /></label>
+      <label>{kind === "whatsapp" ? "קישור הזמנה לוואטסאפ" : "קישור למרחב"} <input className="input" name="destination" type="url" required dir="ltr" defaultValue={resource?.destination} /></label>
+    </>}>
+      <ResourceNetworkField current={resource?.network || ""} networks={networks}
+        position={resource?.network_position ?? null} />
       {manages && kind === "second-hand" && <label><input type="checkbox" name="community" defaultChecked={resource?.community} /> תרומה לקהילה. כל המדריכות יכולות לערוך</label>}
       {manages && <details>
-        <summary>הרשאות והצגה בכרטיסים</summary>
-        <p>אפשר לסמן כמה מדריכות בכל עמודה. מי שמסומנת לעריכה יכולה לעדכן את הקישור והפרטים וגם לנהל את הטבלה. אפשר להציג משאב בכרטיס של מדריכה גם בלי לתת לה הרשאת עריכה.</p>
+        <summary>מדריכות</summary>
+        <p>{kind === "whatsapp"
+          ? "כאן אפשר לסמן מי יכולה לעזור לכן לערוך את פרטי הקבוצה, ובכרטיס של מי הקבוצה תופיע באתר."
+          : "כאן אפשר לסמן מי יכולה לעזור לכן לערוך את פרטי המרחב, ובכרטיס של מי המרחב יופיע באתר."}</p>
         <table className="resource-access-table">
           <thead><tr><th scope="col">מדריכה</th><th scope="col">יכולה לערוך</th><th scope="col">מוצג בכרטיס שלה</th></tr></thead>
           <tbody>{accessRows.map(({ accountId, cardId, name }) => <tr key={accountId ?? cardId}>

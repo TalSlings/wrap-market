@@ -7,8 +7,8 @@ import { sanitizeProfileImage } from "@/lib/image";
 import GroupImageCrop, { defaultGroupCrop } from "@/components/GroupImageCrop";
 const maxImageSize = 15 * 1024 * 1024;
 
-export default function CommunityResourceForm({ children, note = false, confirmPublicEdit = false, cropImage = false, roundImage = true, submitLabel = "שמירה" }: {
-  children: React.ReactNode; note?: boolean; confirmPublicEdit?: boolean; cropImage?: boolean; roundImage?: boolean; submitLabel?: string;
+export default function CommunityResourceForm({ children, note = false, confirmPublicEdit = false, cropImage = false, roundImage = true, leadingFields, submitLabel = "שמירה" }: {
+  children: React.ReactNode; note?: boolean; confirmPublicEdit?: boolean; cropImage?: boolean; roundImage?: boolean; leadingFields?: React.ReactNode; submitLabel?: string;
 }) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -52,6 +52,7 @@ export default function CommunityResourceForm({ children, note = false, confirmP
     }
   }}>
     <fieldset key={formVersion} disabled={busy}>
+      {leadingFields}
       {cropImage && <>
         <label>{roundImage ? "העלאת תמונת קבוצה (רשות)" : "העלאת תמונה (רשות)"} <input name="imageFile" type="file" accept="image/*"
           onChange={(event) => {

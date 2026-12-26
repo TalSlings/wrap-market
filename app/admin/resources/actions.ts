@@ -68,8 +68,8 @@ export async function saveResource(form: FormData) {
   }
   const fields = {
     title, description, destination: destination.href, image_url: imageUrl,
-    network: kind === "whatsapp" ? network || null : null,
-    network_position: kind === "whatsapp" && network && position ? Number(position) : null,
+    network: network || null,
+    network_position: network && position ? Number(position) : null,
     editor_id: actor.id, pending: true, updated_at: new Date().toISOString(),
     ...(manages ? {
       editor_ids: editorIds,
