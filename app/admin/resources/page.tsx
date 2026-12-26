@@ -1,4 +1,7 @@
 import Link from "next/link";
+import type { Metadata } from "next";
+import { KSHARIM_NAME, KSHARIM_SHARE_IMAGE } from "@/lib/siteMetadata";
+import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import ResourceNetworkField from "@/components/ResourceNetworkField";
 import ResourceStatusActions from "@/components/ResourceStatusActions";
@@ -7,7 +10,30 @@ import { resourceActor, resourceDb } from "@/lib/community-resources";
 import { approveResourceNote, restoreResourceVersion } from "./actions";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "קבוצות וואטסאפ ויד 2", robots: { index: false, follow: false } };
+const previewTitle = "קשרים - ניהול קבוצות וואטסאפ ויד שנייה";
+const previewDescription = "ניהול קבוצות וואטסאפ ומרחבי יד שנייה בלוח הבקרה למדריכות של קשרים.";
+
+export const metadata: Metadata = {
+  title: { absolute: previewTitle },
+  description: previewDescription,
+  alternates: { canonical: "/admin/resources" },
+  robots: { index: false, follow: false },
+  openGraph: {
+    type: "website",
+    locale: "he_IL",
+    siteName: KSHARIM_NAME,
+    title: previewTitle,
+    description: previewDescription,
+    url: "/admin/resources",
+    images: [{ url: KSHARIM_SHARE_IMAGE, width: 1200, height: 630 }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: previewTitle,
+    description: previewDescription,
+    images: [KSHARIM_SHARE_IMAGE],
+  },
+};
 
 type Resource = {
   id: string; kind: string; title: string; description: string; image_url: string | null;
@@ -17,7 +43,14 @@ type Resource = {
 
 export default async function ResourcesDashboard() {
   const actor = await resourceActor();
-  if (!actor) redirect("/admin");
+  if (!actor) {
+    const { data: { user } } = await (await createClient()).auth.getUser();
+    if (user) redirect("/admin");
+    return <main className="page">
+      <h1>ניהול קבוצות וואטסאפ ויד שנייה</h1>
+      <Link className="btn primary" href="/login?next=%2Fadmin%2Fresources">התחברות ללוח הבקרה</Link>
+    </main>;
+  }
   const db = resourceDb();
   const [resources, educators, notes, history, profiles, openingHistory] = await Promise.all([
     db.from("community_resources").select("*").returns<Resource[]>(),
