@@ -54,7 +54,7 @@ export default async function ResourcesDashboard() {
 
   function resourceForm(kind: string, resource?: Resource) {
     const manages = !resource || manager || resource.editor_ids.includes(actorId);
-    return <CommunityResourceForm key={resource?.version} cropImage roundImage={kind === "whatsapp"} leadingFields={<>
+    return <CommunityResourceForm key={resource?.version} cropImage roundImage={kind === "whatsapp"} shared={resource?.community} leadingFields={<>
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="id" value={resource?.id || ""} />
       <input type="hidden" name="version" value={resource?.version || 0} />
@@ -86,11 +86,11 @@ export default async function ResourcesDashboard() {
     </CommunityResourceForm>;
   }
 
-  function resourceRows(kind: "whatsapp" | "second-hand") {
-    return rows.filter((row) => row.kind === kind).map((row) => <section className="section" key={row.id}>
+  function resourceRows(kind: "whatsapp" | "second-hand", shared = false) {
+    return rows.filter((row) => row.kind === kind && row.community === shared).map((row) => <section className="section" key={row.id}>
       <details>
-        <summary>{row.title}{row.hidden ? " (מושהה)" : row.pending ? " (ממתין לבדיקה)" : ""}</summary>
-        <p>{row.kind === "whatsapp" ? "קבוצת וואטסאפ" : row.community ? "יד 2 · תרומה לקהילה" : "יד 2"}</p>
+        <summary>{row.title}{row.hidden ? " (מושהה)" : row.pending ? " (ממתין לבדיקה)" : ""}{row.community && <> · <strong>נתרם לקהילה</strong></>}</summary>
+        {row.community && <p>השינויים שתשמרי יוצגו לכל מי שגולש באתר.</p>}
         {(manager || row.editor_ids.includes(actorId) || row.community) && resourceForm(row.kind, row)}
       </details>
       <ResourceStatusActions title={row.title} id={row.id} version={row.version}
@@ -107,6 +107,11 @@ export default async function ResourcesDashboard() {
     ] as const).map(({ kind, title, href, link, add }) => <section key={kind} aria-labelledby={`${kind}-resources`}>
       <h2 id={`${kind}-resources`}>{title}</h2>
       <p><Link href={href}>{link}</Link></p>
+      {kind === "second-hand" && rows.some((row) => row.kind === kind && row.community) && <section aria-labelledby="shared-second-hand">
+        <h3 id="shared-second-hand">מרחבים שנתרמו לקהילה</h3>
+        <p>כל מדריכה יכולה לערוך את המרחבים האלה. הם מופיעים כאן אצל כולן, גם אם מישהי אחרת הוסיפה אותם.</p>
+        {resourceRows(kind, true)}
+      </section>}
       <details>
         <summary className="btn primary"><span aria-hidden="true">＋ </span>{add}</summary>
         <div className="section">{resourceForm(kind)}</div>
