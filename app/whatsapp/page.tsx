@@ -10,6 +10,12 @@ export default async function WhatsAppGroupsPage() {
   return <main className="page">
     <h1>קבוצות וואטסאפ</h1>
     {items.length ? <CommunityResourceList items={items} /> : <p>עדיין לא נוספו קבוצות.</p>}
-    <p>קבוצות וואטסאפ לקנייה ומכירה של מנשאים מופיעות בעמוד <Link href="/second-hand">איפה לקנות יד 2</Link>.</p>
+    <section className="whatsapp-second-hand-callout" aria-labelledby="whatsapp-second-hand-heading">
+      <div>
+        <h2 id="whatsapp-second-hand-heading">מחפשים מנשא יד שנייה?</h2>
+        <p>ריכזנו לכם קבוצות וואטסאפ לקנייה ומכירה של מנשאים, ועוד מקומות שכדאי לחפש בהם.</p>
+      </div>
+      <Link className="btn primary" href="/second-hand">איפה לקנות יד 2 <span aria-hidden="true">←</span></Link>
+    </section>
   </main>;
 }
