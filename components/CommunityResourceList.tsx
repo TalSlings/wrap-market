@@ -1,8 +1,11 @@
+import Link from "next/link";
 import { publicResources, stableResources } from "@/lib/community-resources";
 
 type Resource = Awaited<ReturnType<typeof publicResources>>[number];
 
-export default function CommunityResourceList({ items, fromProfile }: { items: Resource[]; fromProfile?: string }) {
+export default function CommunityResourceList({ items, fromProfile, secondHandByNetwork }: {
+  items: Resource[]; fromProfile?: string; secondHandByNetwork?: Map<string, string>;
+}) {
   const sections = new Map<string, { name: string | null; items: Resource[] }>();
   for (const item of items) {
     const name = item.network?.trim() || null;
@@ -43,6 +46,9 @@ export default function CommunityResourceList({ items, fromProfile }: { items: R
           </div>
         </article>;
         })}
+        {secondHandByNetwork?.has(key) && <Link className="btn" href={`/second-hand#resource-${secondHandByNetwork.get(key)}`}>
+          לקבוצת יד שנייה של הרשת
+        </Link>}
       </section>
     ))}
   </div>;
