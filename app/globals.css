@@ -266,17 +266,18 @@ button{cursor:pointer}
 .educator-back-top{margin-bottom:14px}
 .educator-back-bottom{margin-top:18px}
 .educator-profile-hero{
-  position:relative;display:grid;grid-template-columns:minmax(280px,.9fr) minmax(300px,1.1fr);
+  position:relative;display:grid;grid-template-columns:clamp(155px,23vw,260px) minmax(0,1fr);
+  gap:0 24px;padding:24px;
   overflow:hidden;border:1px solid #1d1a22;border-radius:var(--radius);background:#fff;
 }
 .educator-profile-hero::after{
   content:"";position:absolute;inset-inline-end:0;top:0;width:74px;height:10px;
   background:linear-gradient(90deg,#7d6cd1 0 34%,#e88986 34% 67%,#1d1a22 67%);
 }
-.educator-profile-media{display:grid;place-items:center;min-height:390px;overflow:hidden;border-inline-end:1px solid #1d1a22;background:#f1edff}
-.educator-profile-media>.pawn-avatar{width:170px;height:170px}
-.educator-profile-photo{display:block;width:100%;height:100%;min-height:390px;object-fit:cover}
-.educator-profile-identity{display:flex;flex-direction:column;justify-content:center;padding:34px 30px}
+.educator-profile-media{display:grid;place-items:center;grid-row:span 2;align-self:start;aspect-ratio:1;overflow:hidden;border-radius:var(--radius);background:#f1edff}
+.educator-profile-media>.pawn-avatar{width:72%;height:auto}
+.educator-profile-photo{display:block;width:100%;height:100%;object-fit:contain}
+.educator-profile-identity{display:flex;flex-direction:column;justify-content:center;min-width:0;overflow-wrap:anywhere}
 .educator-profile-identity h1{font-size:clamp(2rem,5vw,3rem);line-height:1.05}
 .educator-profile-identity p{margin:6px 0;white-space:pre-line}
 .educator-profile-kicker{color:#5c49bd;font-size:.82rem;font-weight:850;letter-spacing:.02em}
@@ -319,10 +320,10 @@ button{cursor:pointer}
 .educator-contact-error{width:100%;font-size:.88rem;color:var(--danger)}
 @media(max-width:650px){
   .educator-grid{grid-template-columns:1fr}
-  .educator-profile-hero{grid-template-columns:1fr}
-  .educator-profile-media{min-height:0;aspect-ratio:16/9;border-inline-end:0;border-bottom:1px solid #1d1a22}
-  .educator-profile-photo{min-height:0}
-  .educator-profile-identity{padding:24px 18px 22px}
+  .educator-profile-hero{grid-template-columns:clamp(84px,27vw,140px) minmax(0,1fr);gap:12px;padding:16px}
+  .educator-profile-media{grid-row:auto}
+  .educator-profile-summary{grid-column:1 / -1}
+  .educator-profile-identity h1{font-size:clamp(1.45rem,6vw,2rem)}
   .educator-profile-intro{margin:16px 0!important;font-size:1.04rem}
   .educator-contact-panel{align-items:flex-start;flex-direction:column;padding:16px}
   .educator-contact-actions.compact{justify-content:flex-start;width:100%}

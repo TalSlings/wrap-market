@@ -107,8 +107,8 @@ export default async function EducatorProfilePage({ params }: { params: Promise<
       <section className={`educator-profile-hero${educator.status === "paused" ? " educator-paused" : ""}`}>
         <div className="educator-profile-media">
           {photo?.startsWith("/") ? (
-            <Image src={photo} className="educator-profile-photo" alt="" width={760} height={620}
-              sizes="(max-width: 700px) calc(100vw - 32px), 46vw" priority />
+            <Image src={photo} className="educator-profile-photo" alt="" width={480} height={480}
+              sizes="(max-width: 700px) 30vw, 260px" priority />
           ) : photo ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={photo} className="educator-profile-photo" alt="" />
@@ -119,6 +119,8 @@ export default async function EducatorProfilePage({ params }: { params: Promise<
           <h1>{educator.full_name}</h1>
           {educator.brand_name && <p className="educator-brand">{educator.brand_name}</p>}
           {educator.status === "paused" && <p className="educator-paused-label">לא מקבלת קהל כרגע</p>}
+        </div>
+        <div className="educator-profile-summary">
           {intro && <p className="educator-profile-intro">{intro}</p>}
           <EducatorContactActions educatorId={educator.id} educatorName={educator.full_name} email={email} compact highlightWhatsApp={false} />
           {shelf.data && <p><Link className="btn" href={`/seller/${shelf.data.seller_id}`}>למדף שלי בשוק הארוגים</Link></p>}
