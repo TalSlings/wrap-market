@@ -18,8 +18,8 @@ function gesture(points: Map<number, Point>) {
     distance: Math.hypot(first.x - second.x, first.y - second.y) };
 }
 
-export default function GroupImageCrop({ file, crop, onChange, disabled }: {
-  file: File; crop: GroupCrop; onChange: (crop: GroupCrop) => void; disabled: boolean;
+export default function GroupImageCrop({ file, crop, onChange, disabled, round = true }: {
+  file: File; crop: GroupCrop; onChange: (crop: GroupCrop) => void; disabled: boolean; round?: boolean;
 }) {
   const [url, setUrl] = useState("");
   const [ratio, setRatio] = useState(0);
@@ -66,8 +66,8 @@ export default function GroupImageCrop({ file, crop, onChange, disabled }: {
   }
 
   return <div className="community-group-crop" key={url}>
-    <p>גררי את התמונה בתוך העיגול. הגדילי או הקטיני בשתי אצבעות או בכפתורי הזום.</p>
-    <div className="community-group-crop-preview" ref={square} tabIndex={disabled ? -1 : 0}
+    <p>גררי את התמונה בתוך {round ? "העיגול" : "המסגרת"}. הגדילי או הקטיני בשתי אצבעות או בכפתורי הזום.</p>
+    <div className="community-group-crop-preview" style={round ? undefined : { borderRadius: "var(--radius)" }} ref={square} tabIndex={disabled ? -1 : 0}
       aria-label="חיתוך תמונה. השתמשי בחצים להזזה ובפלוס או מינוס לזום."
       onPointerDown={(event) => {
         if (disabled || points.current.size >= 2 || event.button !== 0) return;
