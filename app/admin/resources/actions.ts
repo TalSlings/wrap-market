@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { resourceActor, resourceDb, resourceEducatorRows, resourceId, resourceUrl } from "@/lib/community-resources";
 
 function refreshResources() {
+  revalidatePath("/admin");
   revalidatePath("/admin/resources");
   revalidatePath("/admin/updates");
   revalidatePath("/whatsapp");

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { resourceDb } from "@/lib/community-resources";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -43,14 +44,24 @@ function ActivityMessage({ item, read = false }: { item: Activity; read?: boolea
 export default async function DashboardActivity() {
   const client = await createClient();
   const fields = "id,educator_id,educator_name,kind,created_at,dashboard_activity_reads!left(activity_id)";
-  const [unread, history] = await Promise.all([
+  const [unread, history, resourceReviews] = await Promise.all([
     client.from("dashboard_educator_activity").select(fields)
       .is("dashboard_activity_reads", null).order("created_at", { ascending: false }).limit(30),
     client.from("dashboard_educator_activity").select(fields)
       .not("dashboard_activity_reads", "is", null).order("created_at", { ascending: false }),
+    process.env.SUPABASE_SERVICE_ROLE_KEY ? resourceDb().from("community_resources").select("id,kind,title")
+      .eq("pending", true).is("deleted_at", null).order("updated_at", { ascending: false }) : null,
   ]);
 
   return <>
+    {resourceReviews?.error ? <p role="status">לא הצלחנו לטעון קבוצות ומרחבים שממתינים לבדיקה.</p> :
+      resourceReviews?.data?.length ? <section aria-labelledby="pending-resource-reviews">
+        <h3 id="pending-resource-reviews">קבוצות ומרחבים שממתינים לבדיקה</h3>
+        {resourceReviews.data.map((item) => <article className="section" key={item.id}>
+          <p><strong>{item.title}</strong> · {item.kind === "whatsapp" ? "קבוצת וואטסאפ" : "מרחב יד שנייה"}</p>
+          <Link className="btn" href={`/admin/resources#resource-review-${item.id}`}>לבדיקה ולאישור</Link>
+        </article>)}
+      </section> : null}
     {unread.error ? <p role="status">לא הצלחנו לטעון את העדכונים.</p> :
       unread.data.map((item) => <ActivityMessage key={item.id} item={item} />)}
     <details className="section">
