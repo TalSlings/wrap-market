@@ -134,7 +134,7 @@ export default async function ResourcesDashboard() {
     </details> : null}
     {recommendation && <section className="section">
       <h2>פסקת הפתיחה של ״איפה לקנות יד 2״</h2>
-      <p>הפסקה מופיעה בראש עמוד ״איפה לקנות יד 2״. היא נותנת למי שמחפשות מנשא משומש נקודת התחלה והמלצות כלליות לחיפוש.</p>
+      <p>זו פסקת המבוא לעמוד ״איפה לקנות יד 2״. היא משאב משותף, וכל המדריכות מוזמנות לערוך אותה כדי לעזור למי שמחפשים מנשא משומש למצוא נקודת התחלה. זה המקום להוסיף מקורות מומלצים לחיפוש שמתאימים להמלצה כללית בעמוד, כמו פייסבוק מרקטפלייס או אתר יד2.</p>
       <details>
         <summary>עריכת פסקת הפתיחה</summary>
         <CommunityResourceForm note confirmPublicEdit key={recommendation.version}>
