@@ -266,7 +266,7 @@ button{cursor:pointer}
 .educator-back-top{margin-bottom:14px}
 .educator-back-bottom{margin-top:18px}
 .educator-profile-hero{
-  position:relative;display:grid;grid-template-columns:clamp(175px,26vw,290px) minmax(0,1fr);
+  position:relative;display:grid;grid-template-columns:clamp(195px,30vw,340px) minmax(0,1fr);
   gap:0 24px;padding:24px;
   overflow:hidden;border:1px solid #1d1a22;border-radius:var(--radius);background:#fff;
 }
@@ -320,7 +320,7 @@ button{cursor:pointer}
 .educator-contact-error{width:100%;font-size:.88rem;color:var(--danger)}
 @media(max-width:650px){
   .educator-grid{grid-template-columns:1fr}
-  .educator-profile-hero{grid-template-columns:clamp(100px,33vw,165px) minmax(0,1fr);gap:12px;padding:16px}
+  .educator-profile-hero{grid-template-columns:clamp(110px,39vw,190px) minmax(0,1fr);gap:12px;padding:16px}
   .educator-profile-media{grid-row:auto}
   .educator-profile-summary{grid-column:1 / -1}
   .educator-profile-identity h1{font-size:clamp(1.45rem,6vw,2rem)}
