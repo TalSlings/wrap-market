@@ -1142,3 +1142,33 @@ button{cursor:pointer}
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+.whatsapp-second-hand-callout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+  margin-block-start: 32px;
+  padding: clamp(16px, 4vw, 26px);
+  border: 1px solid #cfc6ea;
+  border-inline-start: 4px solid var(--accent);
+  border-radius: var(--radius);
+  background: #f4f1ff;
+}
+
+.whatsapp-second-hand-callout > div {
+  flex: 1 1 19rem;
+}
+
+.whatsapp-second-hand-callout h2 {
+  margin: 0 0 5px;
+}
+
+.whatsapp-second-hand-callout p {
+  margin: 0;
+}
+
+.whatsapp-second-hand-callout a span {
+  margin-inline-start: 5px;
+}
