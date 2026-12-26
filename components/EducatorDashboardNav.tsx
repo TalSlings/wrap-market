@@ -23,7 +23,7 @@ export default function EducatorDashboardNav({ manager, resources, feedback }: {
   return <nav className="toolbar dashboard-tabs" aria-label="לשוניות לוח הבקרה">
     {manager && link("/admin", "דורש טיפול", onDashboard && tab === "attention")}
     {resources && link("/admin/updates", "עדכונים למדריכות", pathname === "/admin/updates")}
-    {resources && link("/admin/resources", "קבוצות ומשאבים", pathname === "/admin/resources")}
+    {resources && link("/admin/resources", "קבוצות וואטסאפ ויד 2", pathname === "/admin/resources")}
     {link("/admin?tab=my-card", "הכרטיס שלי", onDashboard && tab === "my-card")}
     {manager && link("/admin?tab=educators", "ניהול מדריכות", onDashboard && tab === "educators")}
     {feedback && link("/admin/educator-feedback", "פניות וחוויות", pathname === "/admin/educator-feedback")}

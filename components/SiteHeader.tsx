@@ -78,6 +78,14 @@ export default function SiteHeader({
               <span>שוק יד שנייה</span>
               <small>רק ארוגים (וטבעות)</small>
             </Link>
+            <Link href="/whatsapp" role="menuitem" aria-current={pathname === "/whatsapp" ? "page" : undefined}
+              onClick={() => setOpen(false)}>
+              <span>קבוצות וואטסאפ</span>
+            </Link>
+            <Link href="/second-hand" role="menuitem" aria-current={pathname === "/second-hand" ? "page" : undefined}
+              onClick={() => setOpen(false)}>
+              <span>איפה לקנות יד 2</span>
+            </Link>
           </nav>
         )}
       </div>
