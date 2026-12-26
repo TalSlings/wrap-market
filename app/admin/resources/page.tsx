@@ -1,12 +1,12 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { KSHARIM_NAME, KSHARIM_SHARE_IMAGE } from "@/lib/siteMetadata";
-import { createClient } from "@/lib/supabase/server";
+import { dashboardUser } from "@/lib/dashboard-auth";
 import { redirect } from "next/navigation";
 import ResourceNetworkField from "@/components/ResourceNetworkField";
 import ResourceStatusActions from "@/components/ResourceStatusActions";
 import CommunityResourceForm from "@/components/CommunityResourceForm";
-import { resourceActor, resourceDb } from "@/lib/community-resources";
+import { resourceActor, resourceDb, resourceId } from "@/lib/community-resources";
 import { approveResourceNote, restoreResourceVersion } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -41,29 +41,34 @@ type Resource = {
   community: boolean; version: number; created_by: string | null; deleted_at: string | null; pending: boolean; hidden: boolean;
 };
 
-export default async function ResourcesDashboard() {
+export default async function ResourcesDashboard({ searchParams }: {
+  searchParams: Promise<{ edit?: string | string[] }>;
+}) {
   const actor = await resourceActor();
   if (!actor) {
-    const { data: { user } } = await (await createClient()).auth.getUser();
+    const user = await dashboardUser();
     if (user) redirect("/admin");
     return <main className="page">
       <h1>ניהול קבוצות וואטסאפ ויד שנייה</h1>
       <Link className="btn primary" href="/login?next=%2Fadmin%2Fresources">התחברות ללוח הבקרה</Link>
     </main>;
   }
+  const { edit } = await searchParams;
+  const showEditor = typeof edit === "string" && (edit === "whatsapp" || edit === "second-hand" || resourceId.test(edit));
+  const basePath = "/admin/resources";
   const db = resourceDb();
   const [resources, educators, notes, history, profiles, openingHistory] = await Promise.all([
     db.from("community_resources").select("*").returns<Resource[]>(),
-    db.rpc("resource_educator_accounts").order("full_name"),
+    showEditor ? db.rpc("resource_educator_accounts").order("full_name") : null,
     db.from("community_resource_notes").select("key,body,version,pending").eq("key", "second-hand"),
     actor.manager ? db.from("community_resource_history").select("id,snapshot,created_at")
       .order("id", { ascending: false }).limit(30) : null,
-    db.from("educator_profiles").select("id,owner_id,full_name").eq("published", true).in("status", ["active", "paused"]),
+    showEditor ? db.from("educator_profiles").select("id,owner_id,full_name").eq("published", true).in("status", ["active", "paused"]) : null,
     actor.manager ? db.from("community_resource_history").select("id,snapshot,created_at")
       .eq("source", "community_resource_notes").eq("snapshot->>key", "second-hand")
       .order("id", { ascending: false }).limit(30) : null,
   ]);
-  if (resources.error || educators.error || notes.error || profiles.error) throw new Error("Resources workspace unavailable");
+  if (resources.error || educators?.error || notes.error || profiles?.error) throw new Error("Resources workspace unavailable");
   const resourceHistory = history?.data?.filter((entry) => entry.snapshot.key !== "second-hand") ?? [];
   const recommendation = notes.data.find((note) => note.key === "second-hand");
   const networks = [...new Map(resources.data
@@ -75,9 +80,9 @@ export default async function ResourcesDashboard() {
   ).sort((a, b) => Number(b.pending) - Number(a.pending) || a.title.localeCompare(b.title, "he"));
 
   const { manager, id: actorId } = actor;
-  const accounts = educators.data as { owner_id: string; full_name: string }[];
+  const accounts = (educators?.data ?? []) as { owner_id: string; full_name: string }[];
 
-  const publicCards = profiles.data;
+  const publicCards = profiles?.data ?? [];
   const accessRows = [
     ...accounts.map((account) => ({ accountId: account.owner_id, name: account.full_name,
       cardId: publicCards.find((card) => card.owner_id === account.owner_id)?.id ?? null })),
@@ -87,7 +92,7 @@ export default async function ResourcesDashboard() {
 
   function resourceForm(kind: string, resource?: Resource) {
     const manages = !resource || manager || resource.editor_ids.includes(actorId);
-    return <CommunityResourceForm key={resource?.version} cropImage roundImage={kind === "whatsapp"} shared={resource?.community} leadingFields={<>
+    return <CommunityResourceForm key={resource?.version} cropImage roundImage={kind === "whatsapp"} shared={resource?.community} closePath={basePath} leadingFields={<>
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="id" value={resource?.id || ""} />
       <input type="hidden" name="version" value={resource?.version || 0} />
@@ -121,11 +126,14 @@ export default async function ResourcesDashboard() {
 
   function resourceRows(kind: "whatsapp" | "second-hand", shared = false) {
     return rows.filter((row) => row.kind === kind && row.community === shared).map((row) => <section className="section" key={row.id}>
-      <details>
-        <summary>{row.title}{row.hidden ? " (מושהה)" : row.pending ? " (ממתין לבדיקה)" : ""}{row.community && <> · <strong>נתרם לקהילה</strong></>}</summary>
-        {row.community && <p>השינויים שתשמרי יוצגו לכל מי שגולש באתר.</p>}
-        {(manager || row.editor_ids.includes(actorId) || row.community) && resourceForm(row.kind, row)}
-      </details>
+      <h3>{row.title}{row.hidden ? " (מושהה)" : row.pending ? " (ממתין לבדיקה)" : ""}{row.community && <> · <strong>נתרם לקהילה</strong></>}</h3>
+      {(manager || row.editor_ids.includes(actorId) || row.community) && (
+        edit === row.id ? <>
+          <Link href={basePath} scroll={false}>סגירת עריכה</Link>
+          {row.community && <p>השינויים שתשמרי יוצגו לכל מי שגולש באתר.</p>}
+          {resourceForm(row.kind, row)}
+        </> : <Link className="btn" href={`${basePath}?edit=${row.id}`} scroll={false} prefetch={false}>עריכה</Link>
+      )}
       <ResourceStatusActions title={row.title} id={row.id} version={row.version}
         manager={manager} pending={row.pending} paused={row.hidden}
         canDelete={manager || row.created_by === actorId || row.editor_ids.includes(actorId)} />
@@ -145,10 +153,13 @@ export default async function ResourcesDashboard() {
         <p>כל מדריכה יכולה לערוך את המרחבים האלה. הם מופיעים כאן אצל כולן, גם אם מישהי אחרת הוסיפה אותם.</p>
         {resourceRows(kind, true)}
       </section>}
-      <details>
-        <summary className="btn primary"><span aria-hidden="true">＋ </span>{add}</summary>
-        <div className="section">{resourceForm(kind)}</div>
-      </details>
+      {edit === kind ? <div className="section">
+        <h3>{add}</h3>
+        <Link href={basePath} scroll={false}>סגירת הטופס</Link>
+        {resourceForm(kind)}
+      </div> : <Link className="btn primary" href={`${basePath}?edit=${kind}`} scroll={false} prefetch={false}>
+        <span aria-hidden="true">＋ </span>{add}
+      </Link>}
       {resourceRows(kind)}
     </section>)}
     {actor.manager && resources.data.some((row) => row.deleted_at) && <details className="section">

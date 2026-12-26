@@ -1,3 +1,4 @@
+import { dashboardContext, dashboardUser } from "@/lib/dashboard-auth";
 import { getDirectoryData } from "@/lib/educators";
 import { educatorPath } from "@/lib/educator-paths";
 import InstructorAccessForm from "@/components/InstructorAccessForm";
@@ -24,13 +25,13 @@ export default async function AdminPage({
   searchParams,
 }: { searchParams: Promise<{ tab?: string | string[] }> }) {
   const s=await createClient();
-  const {data:{user}}=await s.auth.getUser();
+  const user = await dashboardUser();
   if (!user) redirect("/login?next=/admin");
   const {tab}=await searchParams;
 
 
   const [contextResult,workspaceResult,legacyAdminResult]=await Promise.all([
-    s.rpc("get_my_dashboard_context"),
+    dashboardContext(),
     s.rpc("get_my_educator_workspace"),
     s.from("admin_users").select("user_id").eq("user_id",user.id).maybeSingle(),
   ]);
@@ -54,6 +55,12 @@ export default async function AdminPage({
   const needsCatalog = ["attention", "listings", "catalog"].includes(selectedTab);
   const needsListings = needsCatalog || selectedTab === "users";
   const emptyResult = { data: null, error: null };
+  const manufacturersQuery = s.from("manufacturers").select("*").order("name");
+  const materialsQuery = s.from("materials").select("*").order("name");
+  if (selectedTab === "attention") {
+    manufacturersQuery.not("created_by", "is", null).is("reviewed_at", null);
+    materialsQuery.not("created_by", "is", null).is("reviewed_at", null);
+  }
 
   const [colorsAccess, regionsResult, subregionsResult, experiences, directory] = await Promise.all([
     isManager && selectedTab === "settings" ? s.rpc("can_manage_market_colors") : emptyResult,
@@ -78,8 +85,8 @@ export default async function AdminPage({
       needsListings ? s.from("listings").select(`id,owner_id,manufacturer_id,design,model,price,status,created_at,updated_at,
         manufacturer:manufacturers(name),materials:listing_materials(material_id)`)
         .neq("status","deleted").order("updated_at",{ascending:false}) : emptyResult,
-      needsCatalog ? s.from("manufacturers").select("*").order("name") : emptyResult,
-      needsCatalog ? s.from("materials").select("*").order("name") : emptyResult,
+      needsCatalog ? manufacturersQuery : emptyResult,
+      needsCatalog ? materialsQuery : emptyResult,
       canManageColors ? s.from("colors").select("*").order("sort_order") : emptyResult,
       selectedTab === "settings" ? s.from("help_notes").select("*").order("section_label").order("placement") : emptyResult,
       selectedTab === "users" ? s.rpc("admin_list_sellers") : emptyResult,

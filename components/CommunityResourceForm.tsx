@@ -1,15 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { saveResource, saveResourceNote } from "@/app/admin/resources/actions";
 import { sanitizeProfileImage } from "@/lib/image";
 
 import GroupImageCrop, { defaultGroupCrop } from "@/components/GroupImageCrop";
 const maxImageSize = 15 * 1024 * 1024;
 
-export default function CommunityResourceForm({ children, note = false, confirmPublicEdit = false, shared = false, cropImage = false, roundImage = true, leadingFields, submitLabel = "שמירה" }: {
-  children: React.ReactNode; note?: boolean; confirmPublicEdit?: boolean; shared?: boolean; cropImage?: boolean; roundImage?: boolean; leadingFields?: React.ReactNode; submitLabel?: string;
+export default function CommunityResourceForm({ children, note = false, confirmPublicEdit = false, shared = false, cropImage = false, roundImage = true, leadingFields, closePath, submitLabel = "שמירה" }: {
+  children: React.ReactNode; note?: boolean; confirmPublicEdit?: boolean; shared?: boolean; cropImage?: boolean; roundImage?: boolean; leadingFields?: React.ReactNode; closePath?: string; submitLabel?: string;
 }) {
+  const router = useRouter();
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [formVersion, setFormVersion] = useState(0);
@@ -39,6 +41,7 @@ export default function CommunityResourceForm({ children, note = false, confirmP
       }
       const error = await (note ? saveResourceNote(form) : saveResource(form));
       setMessage(error || "השינויים נשמרו.");
+      if (!error && closePath) router.replace(closePath, { scroll: false });
       if (!error && editor?.isConnected) {
         editor.open = false;
         editor.querySelector("summary")?.focus();
