@@ -1,3 +1,4 @@
+import { dashboardContext, dashboardUser } from "@/lib/dashboard-auth";
 import "server-only";
 
 import { createPublicServerClient } from "@/lib/supabase/public-server";
@@ -16,10 +17,10 @@ export function resourceDb() {
 
 export async function resourceActor() {
   const client = await createClient();
-  const { data: { user } } = await client.auth.getUser();
+  const user = await dashboardUser();
   if (!user) return null;
   const [context, workspace, legacy] = await Promise.all([
-    client.rpc("get_my_dashboard_context"),
+    dashboardContext(),
     client.rpc("get_my_educator_workspace"),
     client.from("admin_users").select("user_id").eq("user_id", user.id).maybeSingle(),
   ]);

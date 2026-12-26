@@ -1,9 +1,9 @@
+import { dashboardContext, dashboardUser } from "@/lib/dashboard-auth";
 import { Suspense } from "react";
 import DashboardWhatsNew from "@/components/DashboardWhatsNew";
 import { resourceDb } from "@/lib/community-resources";
 import EducatorDashboardNav from "@/components/EducatorDashboardNav";
 import { feedbackConfig } from "@/lib/educator-feedback";
-import { createClient } from "@/lib/supabase/server";
 
 async function LatestDashboardUpdate({ userId }: { userId: string }) {
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return null;
@@ -16,10 +16,9 @@ async function LatestDashboardUpdate({ userId }: { userId: string }) {
 }
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const s = await createClient();
-  const { data: { user } } = await s.auth.getUser();
+  const user = await dashboardUser();
   if (!user) return children;
-  const { data: context } = await s.rpc("get_my_dashboard_context");
+  const { data: context } = await dashboardContext();
   const manager = context?.is_manager === true;
   const resources = manager || context?.is_instructor === true || context?.educator_review_status === "approved";
   const config = feedbackConfig();
