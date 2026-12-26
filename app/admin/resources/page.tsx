@@ -95,11 +95,11 @@ export default async function ResourcesDashboard() {
       <details>
         <summary>{row.title}{row.hidden ? " (מושהה)" : row.pending ? " (ממתין לבדיקה)" : ""}</summary>
         <p>{row.kind === "whatsapp" ? "קבוצת וואטסאפ" : row.community ? "יד 2 · תרומה לקהילה" : "יד 2"}</p>
-        {(actor.manager || row.editor_ids.includes(actor.id) || row.community) && resourceForm(row.kind, row)}
+        {(manager || row.editor_ids.includes(actorId) || row.community) && resourceForm(row.kind, row)}
       </details>
       <ResourceStatusActions title={row.title} id={row.id} version={row.version}
-        manager={actor.manager} pending={row.pending} paused={row.hidden}
-        canDelete={actor.manager || row.created_by === actor.id || row.editor_ids.includes(actor.id)} />
+        manager={manager} pending={row.pending} paused={row.hidden}
+        canDelete={manager || row.created_by === actorId || row.editor_ids.includes(actorId)} />
     </section>);
   }
 
