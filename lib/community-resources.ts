@@ -51,3 +51,25 @@ export async function publicResources(kind: ResourceKind, profileId?: string) {
     ...item, whatsappInvite: resourceUrl(destination)?.hostname === "chat.whatsapp.com",
   })), (item) => item.id);
 }
+
+export type ResourceEducatorRow = { accountId: string | null; cardId: string | null; name: string };
+
+export async function resourceEducatorRows(): Promise<ResourceEducatorRow[]> {
+  const db = resourceDb();
+  const [educators, profiles] = await Promise.all([
+    db.rpc("resource_educator_accounts").order("full_name"),
+    db.from("educator_profiles").select("id,owner_id,full_name").eq("published", true).in("status", ["active", "paused"]),
+  ]);
+  if (educators.error || profiles.error) throw new Error("Educator access list unavailable");
+  const accounts = educators.data as { owner_id: string; full_name: string }[];
+  const cardsByOwner = new Map(profiles.data.map((card) => [card.owner_id, card.id]));
+  const accountIds = new Set(accounts.map((account) => account.owner_id));
+  return [
+    ...accounts.map((account) => ({
+      accountId: account.owner_id, cardId: cardsByOwner.get(account.owner_id) ?? null, name: account.full_name,
+    })),
+    ...profiles.data.filter((card) => !accountIds.has(card.owner_id)).map((card) => ({
+      accountId: null, cardId: card.id, name: card.full_name,
+    })),
+  ].sort((a, b) => a.name.localeCompare(b.name, "he"));
+}
