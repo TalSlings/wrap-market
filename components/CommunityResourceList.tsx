@@ -40,7 +40,7 @@ export default function CommunityResourceList({ items, fromProfile, secondHandBy
               ? <form action={`/resources/open/${item.id}`} method="post">
                   <button className="btn" type="submit">הצטרפות לקבוצה</button>
                 </form>
-              : <a className="btn" href={`/resources/open/${item.id}${fromProfile ? `?profile=${fromProfile}` : ""}`}>פתיחת הקישור</a>}
+              : <a className="btn" href={`/resources/open/${item.id}${fromProfile ? `?profile=${fromProfile}` : ""}`}>{item.kind === "whatsapp" ? "לעמוד ההצטרפות" : "פתיחת הקישור"}</a>}
 
 
           </div>
