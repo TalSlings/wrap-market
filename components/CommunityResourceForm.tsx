@@ -7,8 +7,8 @@ import { sanitizeProfileImage } from "@/lib/image";
 import GroupImageCrop, { defaultGroupCrop } from "@/components/GroupImageCrop";
 const maxImageSize = 15 * 1024 * 1024;
 
-export default function CommunityResourceForm({ children, note = false, confirmPublicEdit = false, cropImage = false, roundImage = true, leadingFields, submitLabel = "שמירה" }: {
-  children: React.ReactNode; note?: boolean; confirmPublicEdit?: boolean; cropImage?: boolean; roundImage?: boolean; leadingFields?: React.ReactNode; submitLabel?: string;
+export default function CommunityResourceForm({ children, note = false, confirmPublicEdit = false, shared = false, cropImage = false, roundImage = true, leadingFields, submitLabel = "שמירה" }: {
+  children: React.ReactNode; note?: boolean; confirmPublicEdit?: boolean; shared?: boolean; cropImage?: boolean; roundImage?: boolean; leadingFields?: React.ReactNode; submitLabel?: string;
 }) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -21,6 +21,9 @@ export default function CommunityResourceForm({ children, note = false, confirmP
     if (confirmPublicEdit && !window.confirm("את עומדת לערוך את פסקת הפתיחה בעמוד ״איפה לקנות יד 2״. השינוי יפורסם מיד ויהיה גלוי לכולם באתר. את בטוחה שתרצי לשמור?")) return;
     const editor = event.currentTarget.closest("details");
     const form = new FormData(event.currentTarget);
+    if ((shared || form.get("community") === "on") && !window.confirm(
+      "זה מרחב משותף לקהילה. הפרטים שתשמרי יוצגו לכל מי שגולש באתר כשהמרחב גלוי. לשמור את השינויים?",
+    )) return;
     setBusy(true);
     setMessage("");
     try {
