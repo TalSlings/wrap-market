@@ -13,11 +13,17 @@ export default async function EducatorUpdates() {
   if (error) throw new Error("Educator updates unavailable");
 
   return <main className="page">
-    <h1>עדכונים למדריכות</h1>
-    {data && actor.manager ? <CommunityResourceForm note key={data.version}>
+    <section className="dashboard-news" aria-labelledby="educator-news-title">
+      <h1 id="educator-news-title">מה חדש?</h1>
+      <p className="dashboard-news-body">{data?.body?.trim() || "אין כרגע עדכונים."}</p>
+    </section>
+    {data && actor.manager && <details className="section">
+      <summary>עריכת העדכון למדריכות</summary>
+      <CommunityResourceForm note key={data.version}>
       <input type="hidden" name="key" value="announcement" />
       <input type="hidden" name="version" value={data.version} />
       <label>עדכון למדריכות <textarea className="textarea" name="body" maxLength={6000} defaultValue={data.body} /></label>
-    </CommunityResourceForm> : <p className="community-resource-text">{data?.body || "אין כרגע עדכונים."}</p>}
+      </CommunityResourceForm>
+    </details>}
   </main>;
 }
