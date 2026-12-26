@@ -12,7 +12,7 @@ import { approveResourceNote, restoreResourceVersion } from "./actions";
 
 export const dynamic = "force-dynamic";
 const previewTitle = "קשרים - ניהול קבוצות וואטסאפ ויד שנייה";
-const previewDescription = "ניהול קבוצות וואטסאפ ומרחבי יד שנייה בלוח הבקרה למדריכות של קשרים.";
+const previewDescription = "ניהול קבוצות וואטסאפ ומרחבי יד שנייה באזור ניהול האתר של קשרים.";
 
 export const metadata: Metadata = {
   title: { absolute: previewTitle },
@@ -51,7 +51,7 @@ export default async function ResourcesDashboard({ searchParams }: {
     if (user) redirect("/admin");
     return <main className="page">
       <h1>ניהול קבוצות וואטסאפ ויד שנייה</h1>
-      <Link className="btn primary" href="/login?next=%2Fadmin%2Fresources">התחברות ללוח הבקרה</Link>
+      <Link className="btn primary" href="/login?next=%2Fadmin%2Fresources">התחברות לניהול האתר</Link>
     </main>;
   }
   const { edit } = await searchParams;
