@@ -7,8 +7,8 @@ import { sanitizeProfileImage } from "@/lib/image";
 import GroupImageCrop, { defaultGroupCrop } from "@/components/GroupImageCrop";
 const maxImageSize = 15 * 1024 * 1024;
 
-export default function CommunityResourceForm({ children, note = false, confirmPublicEdit = false, cropImage = false }: {
-  children: React.ReactNode; note?: boolean; confirmPublicEdit?: boolean; cropImage?: boolean;
+export default function CommunityResourceForm({ children, note = false, confirmPublicEdit = false, cropImage = false, submitLabel = "שמירה" }: {
+  children: React.ReactNode; note?: boolean; confirmPublicEdit?: boolean; cropImage?: boolean; submitLabel?: string;
 }) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -18,7 +18,7 @@ export default function CommunityResourceForm({ children, note = false, confirmP
   return <form className="educator-feedback-form" onSubmit={async (event) => {
     event.preventDefault();
     if (busy) return;
-    if (confirmPublicEdit && !window.confirm("השמירה תעדכן מיד את ההמלצות בעמוד ״איפה לקנות יד 2״ לכל מי שמבקר באתר. לשמור את השינויים?")) return;
+    if (confirmPublicEdit && !window.confirm("את עומדת לערוך את פסקת הפתיחה בעמוד ״איפה לקנות יד 2״. השינוי יפורסם מיד ויהיה גלוי לכולם באתר. את בטוחה שתרצי לשמור?")) return;
     const editor = event.currentTarget.closest("details");
     const form = new FormData(event.currentTarget);
     setBusy(true);
@@ -61,7 +61,7 @@ export default function CommunityResourceForm({ children, note = false, confirmP
         {image && image.size <= maxImageSize && <GroupImageCrop file={image} crop={crop} onChange={setCrop} disabled={busy} />}
       </>}
       {children}
-      <button className="btn primary">{busy ? "שומרת…" : "שמירה"}</button>
+      <button className="btn primary">{busy ? "שומרת…" : submitLabel}</button>
     </fieldset>
     {message && <p role="status">{message}</p>}
   </form>;

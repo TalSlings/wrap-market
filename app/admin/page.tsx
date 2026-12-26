@@ -29,11 +29,9 @@ export default async function AdminPage({
   const {tab}=await searchParams;
 
 
-  const [contextResult,workspaceResult,regionsResult,subregionsResult,legacyAdminResult]=await Promise.all([
+  const [contextResult,workspaceResult,legacyAdminResult]=await Promise.all([
     s.rpc("get_my_dashboard_context"),
     s.rpc("get_my_educator_workspace"),
-    s.from("regions").select("id,name,sort_order,active").eq("active",true).order("sort_order"),
-    s.from("subregions").select("id,name,region_id,sort_order,active").eq("active",true).order("sort_order"),
     s.from("admin_users").select("user_id").eq("user_id",user.id).maybeSingle(),
   ]);
   const context=(contextResult.data || {}) as any;
@@ -51,11 +49,22 @@ export default async function AdminPage({
   if (!isManager && tab !== "my-card" && canManageResources) redirect("/admin/updates");
   const selectedTab = typeof tab === "string" && ["listings", "catalog", "settings", "users", "regions", "educators", "my-card"].includes(tab)
     ? tab as AdminTab : "attention";
-  const canManageColors = isManager && selectedTab === "settings" &&
-    (await s.rpc("can_manage_market_colors")).data === true;
+  const isOwnCard = !isManager || selectedTab === "my-card";
+  const needsAreas = isOwnCard || selectedTab === "educators";
+  const needsCatalog = ["attention", "listings", "catalog"].includes(selectedTab);
+  const needsListings = needsCatalog || selectedTab === "users";
+  const emptyResult = { data: null, error: null };
 
-  const regions=regionsResult.data || [];
-  const subregions=subregionsResult.data || [];
+  const [colorsAccess, regionsResult, subregionsResult, experiences, directory] = await Promise.all([
+    isManager && selectedTab === "settings" ? s.rpc("can_manage_market_colors") : emptyResult,
+    needsAreas ? s.from("regions").select("id,name,sort_order,active").eq("active", true).order("sort_order") : emptyResult,
+    needsAreas ? s.from("subregions").select("id,name,region_id,sort_order,active").eq("active", true).order("sort_order") : emptyResult,
+    isOwnCard && profile?.published && ["active", "paused"].includes(profile.status) ? publishedExperiences(profile.id) : null,
+    isOwnCard && profile?.published ? getDirectoryData().catch(() => null) : null,
+  ]);
+  const canManageColors = colorsAccess.data === true;
+  const regions = regionsResult.data || [];
+  const subregions = subregionsResult.data || [];
   let managerProfiles:any[]=[];
   let listings:any[]=[]; let manufacturers:any[]=[]; let materials:any[]=[];
   let colors:any[]=[]; let notes:any[]=[]; let sellers:any[]=[]; let allowIncomplete=false;
@@ -65,18 +74,18 @@ export default async function AdminPage({
   if (isManager) {
     const [educatorsResult,listingsResult,manufacturersResult,materialsResult,colorsResult,
       notesResult,sellersResult,settingsResult,marketRegionsResult,marketSubregionsResult]=await Promise.all([
-      s.rpc("get_admin_educator_workspace"),
-      s.from("listings").select(`id,owner_id,manufacturer_id,design,model,price,status,created_at,updated_at,
+      selectedTab === "educators" ? s.rpc("get_admin_educator_workspace") : emptyResult,
+      needsListings ? s.from("listings").select(`id,owner_id,manufacturer_id,design,model,price,status,created_at,updated_at,
         manufacturer:manufacturers(name),materials:listing_materials(material_id)`)
-        .neq("status","deleted").order("updated_at",{ascending:false}),
-      s.from("manufacturers").select("*").order("name"),
-      s.from("materials").select("*").order("name"),
-      canManageColors ? s.from("colors").select("*").order("sort_order") : Promise.resolve({ data: [] }),
-      s.from("help_notes").select("*").order("section_label").order("placement"),
-      s.rpc("admin_list_sellers"),
-      s.from("site_settings").select("allow_incomplete_listings").eq("singleton",true).maybeSingle(),
-      s.from("regions").select("*").order("sort_order"),
-      s.from("subregions").select("*").order("sort_order"),
+        .neq("status","deleted").order("updated_at",{ascending:false}) : emptyResult,
+      needsCatalog ? s.from("manufacturers").select("*").order("name") : emptyResult,
+      needsCatalog ? s.from("materials").select("*").order("name") : emptyResult,
+      canManageColors ? s.from("colors").select("*").order("sort_order") : emptyResult,
+      selectedTab === "settings" ? s.from("help_notes").select("*").order("section_label").order("placement") : emptyResult,
+      selectedTab === "users" ? s.rpc("admin_list_sellers") : emptyResult,
+      selectedTab === "settings" ? s.from("site_settings").select("allow_incomplete_listings").eq("singleton",true).maybeSingle() : emptyResult,
+      selectedTab === "regions" ? s.from("regions").select("*").order("sort_order") : emptyResult,
+      selectedTab === "regions" ? s.from("subregions").select("*").order("sort_order") : emptyResult,
     ]);
     educatorManagerUnavailable=Boolean(educatorsResult.error);
     marketRegions=marketRegionsResult.data || [];
@@ -90,12 +99,9 @@ export default async function AdminPage({
 
   const areasUnavailable=Boolean(regionsResult.error || subregionsResult.error);
   const unavailable=<p role="status">אזור המדריכות אינו זמין כרגע. כדאי לנסות שוב בהמשך.</p>;
-  const experiencesEnabled = profile?.published && ["active", "paused"].includes(profile.status)
-    ? (await publishedExperiences(profile.id)) !== null
-    : false;
-  const directory = profile?.published ? await getDirectoryData().catch(() => null) : null;
+  const experiencesEnabled = experiences !== null;
   const publicEducator = directory?.educators.find((educator) => educator.id === profile?.id);
-  const myCard=workspaceResult.error || areasUnavailable ? unavailable : (
+  const myCard = !isOwnCard ? null : workspaceResult.error || areasUnavailable ? unavailable : (
     <EducatorWorkspace profile={profile} managerProfiles={[]} view="own" experiencesEnabled={experiencesEnabled}
       publicProfilePath={publicEducator ? educatorPath(publicEducator) : undefined}
       regions={regions} subregions={subregions} />
@@ -108,7 +114,7 @@ export default async function AdminPage({
       notes={notes} sellers={sellers} allowIncomplete={allowIncomplete} tab={selectedTab} canManageColors={canManageColors}
       activity={selectedTab === "attention" ? <DashboardActivity /> : null}
       myCard={myCard}
-      educatorManagement={educatorManagerUnavailable || areasUnavailable ? unavailable : (
+      educatorManagement={selectedTab !== "educators" ? null : educatorManagerUnavailable || areasUnavailable ? unavailable : (
         <><InstructorAccessForm /><EducatorWorkspace profile={null} managerProfiles={managerProfiles} view="manager"
           regions={regions} subregions={subregions} /></>
       )} /> : myCard}
