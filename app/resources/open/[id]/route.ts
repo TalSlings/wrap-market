@@ -16,7 +16,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const from = new URL(request.url).searchParams.get("profile");
     const page = from && data.display_profile_ids.includes(from) && resourceId.test(from)
       ? `/educators/${from}` : resourcePages[data.kind as ResourceKind];
-    login.searchParams.set("next", `${page}#resource-${id}`);
+    const isWhatsAppInvite = resourceUrl(data.destination)?.hostname === "chat.whatsapp.com";
+    login.searchParams.set("next", isWhatsAppInvite ? `/resources/open/${id}` : `${page}#resource-${id}`);
     return NextResponse.redirect(login, { headers });
   }
   const { data: allowed, error } = await db.rpc("allow_community_resource_open", { p_user_id: user.id });
