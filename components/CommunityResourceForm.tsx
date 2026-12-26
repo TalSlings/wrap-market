@@ -7,8 +7,8 @@ import { sanitizeProfileImage } from "@/lib/image";
 import GroupImageCrop, { defaultGroupCrop } from "@/components/GroupImageCrop";
 const maxImageSize = 15 * 1024 * 1024;
 
-export default function CommunityResourceForm({ children, note = false, confirmPublicEdit = false, cropImage = false, submitLabel = "שמירה" }: {
-  children: React.ReactNode; note?: boolean; confirmPublicEdit?: boolean; cropImage?: boolean; submitLabel?: string;
+export default function CommunityResourceForm({ children, note = false, confirmPublicEdit = false, cropImage = false, roundImage = true, submitLabel = "שמירה" }: {
+  children: React.ReactNode; note?: boolean; confirmPublicEdit?: boolean; cropImage?: boolean; roundImage?: boolean; submitLabel?: string;
 }) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -53,12 +53,12 @@ export default function CommunityResourceForm({ children, note = false, confirmP
   }}>
     <fieldset key={formVersion} disabled={busy}>
       {cropImage && <>
-        <label>העלאת תמונת קבוצה (רשות) <input name="imageFile" type="file" accept="image/*"
+        <label>{roundImage ? "העלאת תמונת קבוצה (רשות)" : "העלאת תמונה (רשות)"} <input name="imageFile" type="file" accept="image/*"
           onChange={(event) => {
             setCrop(defaultGroupCrop);
             setImage(event.target.files?.[0] ?? null);
           }} /></label>
-        {image && image.size <= maxImageSize && <GroupImageCrop file={image} crop={crop} onChange={setCrop} disabled={busy} />}
+        {image && image.size <= maxImageSize && <GroupImageCrop file={image} crop={crop} onChange={setCrop} disabled={busy} round={roundImage} />}
       </>}
       {children}
       <button className="btn primary">{busy ? "שומרת…" : submitLabel}</button>

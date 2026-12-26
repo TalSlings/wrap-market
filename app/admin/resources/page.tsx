@@ -54,14 +54,13 @@ export default async function ResourcesDashboard() {
 
   function resourceForm(kind: string, resource?: Resource) {
     const manages = !resource || manager || resource.editor_ids.includes(actorId);
-    return <CommunityResourceForm key={resource?.version} cropImage={kind === "whatsapp"}>
+    return <CommunityResourceForm key={resource?.version} cropImage roundImage={kind === "whatsapp"}>
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="id" value={resource?.id || ""} />
       <input type="hidden" name="version" value={resource?.version || 0} />
       <label>שם <input className="input" name="title" required maxLength={120} defaultValue={resource?.title} /></label>
       <label>תיאור <textarea className="textarea" name="description" maxLength={2500} defaultValue={resource?.description} /></label>
       <label>{kind === "whatsapp" ? "קישור הזמנה לוואטסאפ" : "קישור למשאב"} <input className="input" name="destination" type="url" required dir="ltr" defaultValue={resource?.destination} /></label>
-      {kind !== "whatsapp" && <label>העלאת תמונה (רשות) <input name="imageFile" type="file" accept="image/*" /></label>}
       {kind === "whatsapp" && <>
         <ResourceNetworkField current={resource?.network || ""} networks={networks} />
         <label>מיקום בתוך הרשת (רשות)
@@ -105,21 +104,18 @@ export default async function ResourcesDashboard() {
 
   return <main className="page">
     <h1>קבוצות וואטסאפ ויד 2</h1>
-    <section aria-labelledby="whatsapp-resources">
-      <h2 id="whatsapp-resources">קבוצות וואטסאפ</h2>
-      <p><Link href="/whatsapp">לעמוד קבוצות הוואטסאפ באתר</Link></p>
+    {([
+      { kind: "whatsapp", title: "קבוצות וואטסאפ", href: "/whatsapp", link: "לעמוד קבוצות הוואטסאפ באתר", add: "הוספת קבוצת וואטסאפ" },
+      { kind: "second-hand", title: "מרחבי יד שנייה", href: "/second-hand", link: "לעמוד ״איפה לקנות יד 2״ באתר", add: "הוספת מרחב יד שנייה" },
+    ] as const).map(({ kind, title, href, link, add }) => <section key={kind} aria-labelledby={`${kind}-resources`}>
+      <h2 id={`${kind}-resources`}>{title}</h2>
+      <p><Link href={href}>{link}</Link></p>
       <details>
-        <summary className="btn primary"><span aria-hidden="true">＋ </span>הוספת קבוצת וואטסאפ</summary>
-        <div className="section">{resourceForm("whatsapp")}</div>
+        <summary className="btn primary"><span aria-hidden="true">＋ </span>{add}</summary>
+        <div className="section">{resourceForm(kind)}</div>
       </details>
-      {resourceRows("whatsapp")}
-    </section>
-    <section aria-labelledby="second-hand-resources">
-      <h2 id="second-hand-resources">מרחבי יד שנייה</h2>
-      <p><Link href="/second-hand">לעמוד ״איפה לקנות יד 2״ באתר</Link></p>
-      <details className="section"><summary>הוספת מרחב יד שנייה</summary>{resourceForm("second-hand")}</details>
-      {resourceRows("second-hand")}
-    </section>
+      {resourceRows(kind)}
+    </section>)}
     {actor.manager && resources.data.some((row) => row.deleted_at) && <details className="section">
       <summary>משאבים שנמחקו</summary>
       {resources.data.filter((row) => row.deleted_at).map((row) => <div key={row.id}>
