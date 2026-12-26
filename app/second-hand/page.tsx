@@ -21,7 +21,6 @@ export default async function SecondHandPage() {
       <p>לוח היד השנייה של קשרים למנשאים ארוגים ומנשאי טבעות.</p>
       <Link className="btn" href="/market">לשוק הארוגים</Link>
     </section>
-    {!!items.length && <p>לפתיחת קישורים חיצוניים יש להתחבר לאתר.</p>}
     <CommunityResourceList items={items} />
   </main>;
 }
